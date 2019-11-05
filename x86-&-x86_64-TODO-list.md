@@ -13,6 +13,7 @@ nouveau.hidd
 
 
 pc-x86_64/AHI
+-------------
 + Most drivers do not work yet on the 64bit builds. Many will need to use bounce buffers when pushing data to the cards due to 32bit limitations in their hardware.
 
 
