@@ -7,6 +7,8 @@ all-m68k/exec
 all-m68k/processor.resource
 ---------------------------
 + the current processor resource code does not detect/determine the cpu speed for any of the supported models.
++ (vampire/apollo core) the correct cache sizes may not be correctly determined yet on newer cores - speak to Gunnar for details.
+
 
 amiga-m68k/amigavideo.hidd
 ---------------
