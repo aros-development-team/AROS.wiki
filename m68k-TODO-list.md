@@ -28,7 +28,7 @@ amiga-m68k/p96gfx.hidd
 amiga-m68k/keyboard.hidd
 -------------
 + the amiga keyboard driver doesn't generate key up events for the caps lock key, so this is incorrectly handled in the keyboard subsystem - look at adjusting the subsystem so that it knows if an input device should generate the event.
-
+[Possible/WIP patch](https://pastebin.com/1GuS7NMQ)
 
 scsi.device/xxx_scsi.hidd
 -------------------------
