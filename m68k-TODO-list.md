@@ -1,4 +1,4 @@
-This page list items that are needing addressed with the Amiga(tm) m68k hardware support.
+This page list items that are needing addressed with the m68k hardware support.
 
 all-m68k/exec
 -------------
