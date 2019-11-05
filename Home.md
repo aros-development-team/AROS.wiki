@@ -2,8 +2,10 @@ Welcome to the AROS Github wiki!
 
 The following pages list work still needing done on their respective hardware platforms, and only list items that are related to supporting the hardware on those platforms.
 
-[m68k TODO page][m68k-TODO-list]
++ [m68k TODO page](./m68k-TODO-list)
++ [x86 & x86_64 TODO page](./x86-&-x86_64-TODO-list)
 
-[x86 & x86_64 TODO page][Arbitrary case-insensitive reference text]
+
+
 
 
