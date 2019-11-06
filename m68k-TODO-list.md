@@ -30,7 +30,12 @@ amiga-m68k/keyboard.hidd
 + the amiga keyboard driver doesn't generate key up events for the caps lock key, so this is incorrectly handled in the keyboard subsystem - look at adjusting the subsystem so that it knows if an input device should generate the event.
 [Possible/WIP patch](https://pastebin.com/1GuS7NMQ)
 
+
 scsi.device/xxx_scsi.hidd
 -------------------------
 + some Amiga(tm) hardware exposes real SCSI devices to boot from. AROS currently cannot boot from such devices due to lacking drivers. a scsi.device "framework" has been started but needs completely implemented still, with appropriate xxx_scsi.hidd chipset drivers for the supported controllers.
 
+
+(Vampire/Apollo Core) ata.device
+--------------------------------
++ AROS will fail to boot on vampire sometimes, locking up when accessing an attached IDE device.  May be due to faulty CF card adapters that result in phantom devices "appearing" on the bus.
