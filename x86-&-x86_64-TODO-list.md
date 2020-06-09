@@ -17,3 +17,12 @@ pc-x86_64/AHI
 + Most drivers do not work yet on the 64bit builds. Many will need to use bounce buffers when pushing data to the cards due to 32bit limitations in their hardware.
 
 
+pc-x86_64/USB
+-------------
++ USB is very problematic under 64bit, needs investigated (e.g. crashing when attempting to format USB keys).
+
+
+nvme.device
+-----------
++ NVMe devices need a new driver to interface with. Modern pc hardware use this interface to provide high performance IO.
+
