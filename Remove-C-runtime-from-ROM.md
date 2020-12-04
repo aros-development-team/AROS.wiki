@@ -1,5 +1,5 @@
 Module                     |Size         |CRT Clean? |VARARG clean ?
----                        |---:         |---        |--- 
+---                        |---:         |:---:      |:---: 
 afs_handler.ko             |42852        |           |
 alert_hook.ko              |11376        |           |
 amigakbd_hidd.ko           |7308         |           |
