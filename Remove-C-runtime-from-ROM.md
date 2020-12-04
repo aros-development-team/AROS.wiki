@@ -76,7 +76,7 @@ workbook_resource.ko       |22592        |           |
 
 ## Explanation of the columns
 * Module  
-  The name of the module
+  The name of the kernel object (created with ls *.ko in bin/amiga-m68k/gen/kobjs)
 * Size  
   The size of the module before the cleanup started
 * CRT clean?    
