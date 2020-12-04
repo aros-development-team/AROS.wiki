@@ -1,3 +1,9 @@
+## Common
+
+This page exists to follow the progress of the task "Remove C runtime from ROM modules".
+
+## Progress
+
 Module                     |Size         |CRT Clean? |VARARG clean ?
 ---                        |---:         |:---:      |:---: 
 afs_handler.ko             |42852        |           |
@@ -67,3 +73,13 @@ utility_library.ko         |14308        |x          |
 wbtag_resource.ko          |1544         |           |
 workbench_library.ko       |20160        |           |
 workbook_resource.ko       |22592        |           |
+
+## Explanation of the columns
+* Module  
+  The name of the module
+* Size  
+  The size of the module before the cleanup started
+* CRT clean?    
+  "x" if no CRT function is left
+* VARARG clean?    
+  "x" if it compiles with NO_INLINE_STDARG
