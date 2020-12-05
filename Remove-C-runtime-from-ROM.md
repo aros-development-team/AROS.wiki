@@ -11,7 +11,7 @@ alert_hook.ko              |11376        |           |
 amigakbd_hidd.ko           |7308         |           |
 amigamouse_hidd.ko         |7680         |           |
 amigavideo_hidd.ko         |44772        |           |
-aros_library.ko            |3964         |           |
+aros_library.ko            |3964         |x          |x
 ata_device.ko              |41280        |           |
 ata_gayle_hidd.ko          |10616        |           |
 audio_device.ko            |9296         |           |
@@ -24,7 +24,7 @@ cdrom_handler.ko           |43184        |           |
 cia_resource.ko	           |3000         |           |
 con_handler.ko             |21528        |           |
 console_device.ko          |32584        |           |
-debug_library.ko           |8888         |           |
+debug_library.ko           |8888         |x          |x
 diag_hook.ko	           |2636         |           |
 disk_resource.ko           |5112         |           |
 dosboot_resource.ko        |30860        |           |
