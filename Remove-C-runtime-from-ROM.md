@@ -4,8 +4,8 @@ This page exists to follow the progress of the task "Remove C runtime from ROM".
 
 ## Progress
 
-Kernel Object              |Old Size     |CRT Clean? |VARARG clean ? | Comment
----                        |---:         |:---:      |:---:          |
+Kernel Object              |Old Size     |CRT Clean? |VARARG clean ? |Comment
+---                        |---:         |:---:      |:---:          |---
 afs_handler.ko             |42852        |           |               |
 alert_hook.ko              |11376        |           |               |
 amigakbd_hidd.ko           |7308         |           |               |
