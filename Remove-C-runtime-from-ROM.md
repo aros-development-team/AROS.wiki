@@ -1,10 +1,10 @@
 ## Common
 
-This page exists to follow the progress of the task "Remove C runtime from ROM modules".
+This page exists to follow the progress of the task "Remove C runtime from ROM".
 
 ## Progress
 
-Module                     |Old Size     |CRT Clean? |VARARG clean ?
+Kernel Object              |Old Size     |CRT Clean? |VARARG clean ?
 ---                        |---:         |:---:      |:---: 
 afs_handler.ko             |42852        |           |
 alert_hook.ko              |11376        |           |
@@ -75,10 +75,10 @@ workbench_library.ko       |20160        |           |
 workbook_resource.ko       |22592        |           |
 
 ## Explanation of the columns
-* Module  
+* Kernel Object  
   The name of the kernel object (created with ls *.ko in bin/amiga-m68k/gen/kobjs)
 * Old Size  
-  The size of the module before the cleanup started
+  The size of the kernel object before the cleanup started
 * CRT clean?    
   "x" if no CRT function is left. Checked with e.g. `readelf utility_library.ko -s`
 * VARARG clean?    
