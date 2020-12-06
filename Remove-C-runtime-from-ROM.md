@@ -24,7 +24,7 @@ cdrom_handler.ko           |43184        |           |               |
 cia_resource.ko	           |3000         |           |               |
 con_handler.ko             |21528        |           |               |
 console_device.ko          |32584        |           |               |
-debug_library.ko           |8888         |x          |x              |
+debug_library.ko           |8888         |?          |x              |readelf shows "memset"
 diag_hook.ko	           |2636         |           |               |
 disk_resource.ko           |5112         |           |               |
 dosboot_resource.ko        |30860        |           |               |
@@ -44,10 +44,10 @@ intuition_library.ko       |225564       |           |               |
 kernel_resource.ko         |39976        |           |               |
 keyboard_device.ko         |7136         |           |               |
 keyboard_hidd.ko           |7296         |           |               |
-keymap_library.ko          |10596        |           |               |
+keymap_library.ko          |10596        |x          |x              |
 layers_library.ko          |28748        |           |               |
 lddemon_resource.ko        |6532         |           |               |
-lowlevel_library.ko        |11068        |           |               |
+lowlevel_library.ko        |11068        |?          |x              |readelf shows strcmp
 mathffp_library.ko         |6624         |           |               |
 mathieeesingbas_library.ko |8608         |           |               |
 misc_resource.ko           |3564         |           |               |
@@ -61,7 +61,7 @@ potgo_resource.ko          |3216         |           |               |
 processor_resource.ko      |5652         |           |               |
 ram_handler.ko             |19824        |           |               |
 romboot_hook.ko            |1872         |           |               |
-setpatch_library.ko        |5084         |           |               |
+setpatch_library.ko        |5084         |x          |x              |
 shellcommands_resource.ko  |28688        |           |               |
 shell_resource.ko          |18100        |           |               |
 storage_hidd.ko            |10656        |           |               |
