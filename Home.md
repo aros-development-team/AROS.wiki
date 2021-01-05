@@ -5,7 +5,7 @@ AROS is on slack! If you want to discuss AROS, or have questions - point your br
 This Wiki is used to list items that are being worked on, planned, or issues that are known for AROS components and targets. It is not intended to be used as a definitive list, but just an indication of some of the things going on and on the horizon.
 
 + [Build System TODO page](./build-system-list)
-+ [Toolchain TODO page](./build-system-list)
++ [Toolchain TODO page](./toolchain-system-list)
 + [SDK TODO page](./native-sdk-list)
 
 The following pages list work still needing done on their respective hardware platforms, and only list items that are related to supporting the hardware on those platforms.
