@@ -2,12 +2,19 @@ Welcome to the AROS Github wiki!
 
 AROS is on slack! If you want to discuss AROS, or have questions - point your browser to [the official AROS slack channel](https://join.slack.com/t/arosdevteam/shared_invite/enQtOTc4Mzg0NDIzNzQ0LWQ2NWZmNmMwNGIwNGEyNTgxNzU3MGFjMTk3ZThmOTQ1MTVjMzhmNTllYWQ0ZTUxMjBjMGE0Y2VjMDJmNTc5MzI)
 
+This Wiki is used to list items that are being worked on, planned, or issues that are known for AROS components and targets. It is not intended to be used as a definitive list, but just an indication of some of the things going on and on the horizon.
+
++ [Build System TODO page](./build-system-list)
++ [Toolchain TODO page](./build-system-list)
++ [SDK TODO page](./native-sdk-list)
+
 The following pages list work still needing done on their respective hardware platforms, and only list items that are related to supporting the hardware on those platforms.
+
++ [Hosted TODO page](./hosted-TODO-list)
++ [Virtualized TODO page](./virtualized-TODO-list)
 
 + [m68k TODO page](./m68k-TODO-list)
 + [x86 & x86_64 TODO page](./x86-&-x86_64-TODO-list)
-
-
-
-
-
++ [ARM TODO page](./arm-TODO-list)
++ [PPC TODO page](./ppc_64-TODO-list)
++ [PPC RISC-V page](./riscv-TODO-list)
