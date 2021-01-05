@@ -17,4 +17,4 @@ The following pages list work still needing done on their respective hardware pl
 + [x86 & x86_64 TODO page](./x86-&-x86_64-TODO-list)
 + [ARM TODO page](./arm-TODO-list)
 + [PPC TODO page](./ppc_64-TODO-list)
-+ [PPC RISC-V page](./riscv-TODO-list)
++ [RISC-V page](./riscv-TODO-list)
