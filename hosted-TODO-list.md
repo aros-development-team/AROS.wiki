@@ -1,0 +1,1 @@
+- Fix the hosted interfacing (see the related [Project page](https://github.com/aros-development-team/AROS/projects/6))
