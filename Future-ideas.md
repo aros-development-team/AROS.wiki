@@ -15,3 +15,6 @@ datatypes.library
 define a new source type of
 DTST_STREAM
 and custom object that is passed in to mediate streaming between the caller and datatype that supports it?
+
+
+database.datatype class/api?
