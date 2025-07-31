@@ -21,3 +21,8 @@ The following pages list work still needing done on their respective hardware pl
 + [ARM TODO page](./arm-TODO-list)
 + [PPC TODO page](./ppc_64-TODO-list)
 + [RISC-V page](./riscv-TODO-list)
+
+
+
+Future Ideas/Extensions?
++ [Future](./future)
