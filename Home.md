@@ -25,7 +25,7 @@ The following pages list work still needing done on their respective hardware pl
 
 Supported hardware/driver databases
 -----------------------------------
-[AHI Audio Drivers/Devices](./workbench/devs/AHI/Drivers/MODE_ID.md)
+[AHI Audio Drivers/Devices](../workbench/devs/AHI/Drivers/MODE_ID.md)
 
 Future Ideas/Extensions?
 ------------------------
