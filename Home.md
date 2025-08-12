@@ -1,4 +1,5 @@
 Welcome to the AROS Github wiki!
+--------------------------------
 
 AROS is on linen! If you want to discuss AROS, or have questions - point your browser to [the official AROS linen channel]
 (https://www.linen.dev/s/arosdevteam)
@@ -22,7 +23,9 @@ The following pages list work still needing done on their respective hardware pl
 + [PPC TODO page](./ppc_64-TODO-list)
 + [RISC-V page](./riscv-TODO-list)
 
-
+Supported hardware/driver databases
+-----------------------------------
+[AHI Audio Drivers/Devices](./workbench/devs/AHI/Drivers/MODE_ID.md)
 
 Future Ideas/Extensions?
 + [Future](./future)
