@@ -4,6 +4,8 @@
 
 Compilers/Linkers:
 
+- Look into linking code similar to how resident32 is used in bebos's GCC fork.
+
 LLVM:
 
 - Fix linking issue on LLVM 11. Grub2 fails to build linking to a specific addressed - needs investigated and fixed.
