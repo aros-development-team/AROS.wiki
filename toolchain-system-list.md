@@ -5,5 +5,6 @@
 Compilers/Linkers:
 
 LLVM:
--Fix linking issue on LLVM 11. Grub2 fails to build linking to a specific addressed - needs investigated and fixed.
--Fix linking issue on LLVM 20. Duplicate symbols, for symbols used to link in auto-opener related code.
+
+- Fix linking issue on LLVM 11. Grub2 fails to build linking to a specific addressed - needs investigated and fixed.
+- Fix linking issue on LLVM 20. Duplicate symbols, for symbols used to link in auto-opener related code.
