@@ -30,5 +30,7 @@ Supported hardware/driver databases
 Future Ideas/Extensions?
 ------------------------
 
++ [MUI/Theme integration and improvements](./MUI-Theme-integration-and-improvements)
+
 + [Future](./future)
 + [AHI Changes?](./future-AHI)
