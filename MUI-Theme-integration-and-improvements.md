@@ -43,7 +43,7 @@ The goal is to align AROS theming with MUI conventions while retaining enough fl
    - Rename all single images to `.mbr`.
 
 3. **Improve theme discovery**
-   - Update MUI's “External” option to scan `Presets/Themes/` for usable image sets.
+   - Update Zunes “External” option to scan `Presets/Themes/` for usable image sets.
    - Dynamically generate image specifications for Zune configs.
 
 4. **Integrate with system tools**
@@ -70,7 +70,7 @@ THEME:Images/<size>/<name>.mbr
 ---
 
 ### Phase 2: Theme Discovery & Config Integration
-- Modify the “External” option to:
+- Modify Zunes “External” option to:
 - Scan `Presets/Themes/` for directories containing `.mbr` or `.mf#?`.
 - Ignore directories without suitable image files.
 - Generate image specifications automatically for detected themes.
