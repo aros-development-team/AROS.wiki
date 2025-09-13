@@ -60,3 +60,70 @@ The goal is to align AROS theming with MUI conventions while retaining enough fl
 
 ### Phase 1: Directory and Naming Standardization
 - Define the new canonical path format:
+
+THEME:Images/<size>/<name>.mbr
+
+- Audit and rename existing theme assets to match MUI identifiers.
+- Convert all single-image assets to `.mbr`.
+- Create placeholders or stubs for `.mf0/.mf1` multi-state images.
+
+---
+
+### Phase 2: Theme Discovery & Config Integration
+- Modify the “External” option to:
+- Scan `Presets/Themes/` for directories containing `.mbr` or `.mf#?`.
+- Ignore directories without suitable image files.
+- Generate image specifications automatically for detected themes.
+- Update Zune configs to use these generated specs.
+
+---
+
+### Phase 3: System Tool Updates
+- Update `C:Decoration` to look for the new path structure.
+- Keep compatibility with the old `THEME:Images/Gadgets/` scheme for transition.
+- Provide developer guidelines and conversion scripts for theme authors.
+
+---
+
+### Phase 4: Multi-State Image Support
+- Extend image loading code to recognize `.mf0`, `.mf1`, etc.
+- Add support in `C:Decoration` and Zune configs for switching between states.
+- Update example themes to demonstrate `.mf#?` assets in practice.
+
+---
+
+### Phase 5: Long-Term Alignment with MUI
+- Document the new scheme as the official AROS theming standard.
+- Encourage theme authors to build cross-compatible themes.
+- Consider adding optional `<style>` subdirectories for advanced themes.
+
+---
+
+## Example Theme Directory Layout
+Here’s how a `Classic` theme might look under the new scheme:
+
+Presets/Themes/Classic/
+└── Images/
+├── 16/
+│ ├── ArrowLeft.mbr
+│ ├── ArrowRight.mbr
+│ └── Button.mf0
+├── 32/
+│ ├── ArrowLeft.mbr
+│ ├── ArrowRight.mbr
+│ └── Button.mf0
+└── 64/
+├── ArrowLeft.mbr
+├── ArrowRight.mbr
+└── Button.mf0
+
+
+---
+
+## Long-Term Goal
+- Align AROS theming closely with MUI for easier theme sharing.
+- Provide consistent naming and directory standards.
+- Enable richer theming support (multi-state images, multiple resolutions, styles).
+- Keep backward compatibility while migrating smoothly to the new scheme.
+
+
