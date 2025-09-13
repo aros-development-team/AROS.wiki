@@ -102,20 +102,20 @@ THEME:Images/<size>/<name>.mbr
 ## Example Theme Directory Layout
 Here’s how a `Classic` theme might look under the new scheme:
 
-Presets/Themes/Classic/
-└── Images/
-├── 16/
-│ ├── ArrowLeft.mbr
-│ ├── ArrowRight.mbr
-│ └── Button.mf0
-├── 32/
-│ ├── ArrowLeft.mbr
-│ ├── ArrowRight.mbr
-│ └── Button.mf0
-└── 64/
-├── ArrowLeft.mbr
-├── ArrowRight.mbr
-└── Button.mf0
+Presets/Themes/Classic/<br>
+└── Images/<br>
+├── 16/<br>
+│ ├── ArrowLeft.mbr<br>
+│ ├── ArrowRight.mbr<br>
+│ └── Button.mf0<br>
+├── 32/<br>
+│ ├── ArrowLeft.mbr<br>
+│ ├── ArrowRight.mbr<br>
+│ └── Button.mf0<br>
+└── 64/<br>
+├── ArrowLeft.mbr<br>
+├── ArrowRight.mbr<br>
+└── Button.mf0<br>
 
 
 ---
