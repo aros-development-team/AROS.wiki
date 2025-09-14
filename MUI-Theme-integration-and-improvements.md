@@ -22,7 +22,7 @@ AROS theming and MUI theming are similar in concept but diverge in structure and
   - **AROS**:
     - Flat filenames, no multi-state support, no standardized extensions
 
-* - MUI provides Disk/Drawer/HardDisk/Ram/Volume single state images - it may be better to provide default versions as ".image" BOOPSI imageclass objects, that show the icon.library default.icons for those items instead, so that it is consistent with the used desktop/system imagery.
+(*) - MUI provides Disk/Drawer/HardDisk/Ram/Volume single state images - it may be better to provide default versions as ".image" BOOPSI imageclass objects, that show the icon.library default.icons for those items instead, so that it is consistent with the used desktop/system imagery.
 
 - **Naming Differences**
   - Certain identifiers differ (e.g., `ArrowLeft` in MUI vs. `Previous` in AROS).
