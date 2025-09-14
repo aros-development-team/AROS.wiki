@@ -106,6 +106,22 @@ Here’s how a `Classic` theme might look under the new scheme:
 
 Presets/Themes/Classic/<br>
 └── Images/<br>
+├── 11/<br>
+│ ├── ArrowLeft.mbr<br>
+│ ├── ArrowRight.mbr<br>
+│ └── Button.mf0<br>
+└── 16/<br>
+├── ArrowLeft.mbr<br>
+├── ArrowRight.mbr<br>
+└── Button.mf0<br>
+
+
+Presets/Themes/Autumn/Dark/<br>
+└── Images/<br>
+├── 11/<br>
+│ ├── ArrowLeft.mbr<br>
+│ ├── ArrowRight.mbr<br>
+│ └── Button.mf0<br>
 ├── 16/<br>
 │ ├── ArrowLeft.mbr<br>
 │ ├── ArrowRight.mbr<br>
@@ -118,6 +134,7 @@ Presets/Themes/Classic/<br>
 ├── ArrowLeft.mbr<br>
 ├── ArrowRight.mbr<br>
 └── Button.mf0<br>
+
 
 
 ---
