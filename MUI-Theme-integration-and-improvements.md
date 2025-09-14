@@ -52,8 +52,8 @@ The goal is to align AROS theming with MUI conventions while retaining enough fl
    - Maintain fallback support for legacy paths during transition.
 
 5. **Lay groundwork for advanced features**
-   - Add support for multi-state images (`.mf0/.mf1`).
-   - Prepare for optional style directories in the future (like MUI’s `<optional style>`).
+   - Add support for separating the c:Decoration multi-state images, into single state and multi state flavours. (using `.mf0/.mf1`, and `.mbr`).
+   - Prepare for optional style directories in the future (like MUI’s `<optional style>`). Implement as separate actual themes (E.g. THEMES:<my theme>/Dark THEMES:<my theme>/Light - with the actual theme files inside the optional sub directory.)
    - provide Disk/Drawer/HardDisk/Ram/Volume ".image" BOOPSI imageclass objects, that show the icon.library default.icons for those items instead of hard coded images, so that it is consistent with the used desktop/system imagery. Themes can provide additional replacement versions if desired.
 
 ---
