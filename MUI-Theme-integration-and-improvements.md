@@ -18,11 +18,9 @@ AROS theming and MUI theming are similar in concept but diverge in structure and
     - `.mf0`, `.mf1`, etc. for images with multiple states
     - `.mbr` for single images
     - All stored as IFF ILBM
-    - MUI also has .image files, which appear to be BOOPSI imageclass binary objects (*)
+    - MUI also has .image files, which appear to be BOOPSI imageclass binary objects
   - **AROS**:
     - Flat filenames, no multi-state support, no standardized extensions
-
-(*) - MUI provides Disk/Drawer/HardDisk/Ram/Volume single state images - it may be better to provide default versions as ".image" BOOPSI imageclass objects, that show the icon.library default.icons for those items instead, so that it is consistent with the used desktop/system imagery.
 
 - **Naming Differences**
   - Certain identifiers differ (e.g., `ArrowLeft` in MUI vs. `Previous` in AROS).
@@ -56,6 +54,7 @@ The goal is to align AROS theming with MUI conventions while retaining enough fl
 5. **Lay groundwork for advanced features**
    - Add support for multi-state images (`.mf0/.mf1`).
    - Prepare for optional style directories in the future (like MUI’s `<optional style>`).
+   - provide Disk/Drawer/HardDisk/Ram/Volume ".image" BOOPSI imageclass objects, that show the icon.library default.icons for those items instead of hard coded images, so that it is consistent with the used desktop/system imagery. Themes can provide additional replacement versions if desired.
 
 ---
 
