@@ -18,6 +18,7 @@ AROS theming and MUI theming are similar in concept but diverge in structure and
     - `.mf0`, `.mf1`, etc. for images with multiple states
     - `.mbr` for single images
     - All stored as IFF ILBM
+    - MUI also has .image files, which appear to be imageclass binary objects.
   - **AROS**:
     - Flat filenames, no multi-state support, no standardized extensions
 
