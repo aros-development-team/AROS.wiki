@@ -68,6 +68,8 @@ THEME:Images/<size>/<name>.mbr
 - Audit and rename existing theme assets to match MUI identifiers.
 - Convert all single-image assets to `.mbr`.
 - Create placeholders or stubs for `.mf0/.mf1` multi-state images.
+- Provide 11pt and 16pt versions of the default theme images to suit lower resolution displays, and slightly higher resolution displays (640x480 -> 1920x108)
+- "Define" higher resolution versions that are optional -> 32/64pt for very high resolution output.
 
 ---
 
@@ -115,6 +117,7 @@ Presets/Themes/Classic/<br>
 ├── ArrowRight.mbr<br>
 └── Button.mf0<br>
 
+Or a styled `Autumn` theme (with `Dark` style) might look like this:
 
 Presets/Themes/Autumn/Dark/<br>
 └── Images/<br>
