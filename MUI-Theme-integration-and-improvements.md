@@ -148,4 +148,7 @@ Presets/Themes/Autumn/Dark/<br>
 - Enable richer theming support (multi-state images, multiple resolutions, styles).
 - Keep backward compatibility while migrating smoothly to the new scheme.
 
-
+## Future targets
+- Reimplement the core C:Decoration functionality as a shared library that can be used by other components to render themed elements.
+- Rework internal representation from named objects to generic "elements", which may be composed of other elements.
+- use BOOPSi imageclass to expose the elements/encapsulate the composition of their imagery?
