@@ -41,7 +41,7 @@ The goal is to align AROS theming with MUI conventions while retaining enough fl
 
 2. **Standardize names and extensions**
    - Update current AROS theme asset names to match MUI’s naming (e.g., `ArrowLeft` instead of `Previous`).
-   - Rename all single images to `.mbr`.
+   - Rename all single images to `.mbr`. Split the current dual state single image files into separate `.mf0`, `.mf1` components.
 
 3. **Improve theme discovery**
    - Update Zunes “External” option to scan `Presets/Themes/` for usable image sets.
