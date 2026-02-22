@@ -1,6 +1,6 @@
 # AROSTCP bsdsocket.library — Implementation To-Do Summary (from Conformance Notes)
 
-This is a **raw Markdown** checklist of items that are **not implemented / stubbed / missing / broken** per the provided documentation.
+This is a checklist of items that are **not implemented / stubbed / missing / broken**.
 
 ---
 
