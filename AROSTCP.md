@@ -185,13 +185,12 @@ Not an “unimplemented function”, but notable difference vs common Linux UDP 
 
 ## Condensed implementation backlog (ordered)
 1. [ ] Implement IPv6 socket options (`ip6_ctloutput`, backing state)
-2. [ ] Fix Miami `inet_pton`/`inet_ntop` jump table to support `AF_INET6`
-3. [ ] Implement DNS server management API (Add/Remove/List/Default)
-4. [ ] Implement IPv6 multicast (membership tables + MLD + delivery)
-5. [ ] Implement route management API (TagList wrapper; optional RTM plumbing)
-6. [ ] Implement PF_ROUTE socket domain + RTM messaging
-7. [ ] Implement interface management API (TagList; dynamic SANA-II lifecycle)
-8. [ ] Implement network monitoring hooks + statistics wrapper
-9. [ ] Implement BPF (kernel VM + hooks + per-interface filters)
-10. [ ] Add missing spec functions (`ProcessIsServer`, `ObtainServerSocket`, RoadshowData*)
-11. [ ] Implement IPv6 ioctls (`SIOCGIFADDR_IN6`, `SIOCAIFADDR_IN6`, etc.)
+2. [ ] Implement DNS server management API (Add/Remove/List/Default)
+3. [ ] Implement IPv6 multicast (membership tables + MLD + delivery)
+4. [ ] Implement route management API (TagList wrapper; optional RTM plumbing)
+5. [ ] Implement PF_ROUTE socket domain + RTM messaging
+6. [ ] Implement interface management API (TagList; dynamic SANA-II lifecycle)
+7. [ ] Implement network monitoring hooks + statistics wrapper
+8. [ ] Implement BPF (kernel VM + hooks + per-interface filters)
+9. [ ] Add missing spec functions (`ProcessIsServer`, `ObtainServerSocket`, RoadshowData*)
+10. [ ] Implement IPv6 ioctls (`SIOCGIFADDR_IN6`, `SIOCAIFADDR_IN6`, etc.)
