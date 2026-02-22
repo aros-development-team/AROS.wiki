@@ -164,16 +164,6 @@ These exist in `bsdsocket.doc.txt` but have no implementation in AROSTCP.
 
 ---
 
-### `inet_pton()` / `inet_ntop()` via Miami jump table — IPv6 BROKEN
-Including `<proto/miami.h>` routes calls to Miami offsets that are IPv4-only; `AF_INET6` fails.
-
-- [ ] Update Miami jump-table implementations to call full IPv6-capable code:
-  - [ ] `inet_ntop` (Miami offset 38)
-  - [ ] `inet_pton` (Miami offset 40)
-- [ ] Ensure they dispatch to `__inet_ntop()` / `__inet_pton()` in `api/inet_pton.c`
-
----
-
 ### PF_ROUTE routing socket — NOT IMPLEMENTED
 Spec documents `socket(PF_ROUTE, SOCK_RAW, AF_UNSPEC)`; AROSTCP has no PF_ROUTE domain registered.
 
