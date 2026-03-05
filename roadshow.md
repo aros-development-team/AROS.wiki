@@ -240,22 +240,3 @@ Full implementations with IPv4/IPv6 support, independent of Miami equivalents.
 8. [ ] Implement remaining network database enumeration (`setnetent`/`endnetent`/`getnetent`, `setservent`/`endservent`/`getservent`)
 
 ---
-
-## What Changed Since the Original Wiki Page
-
-| Item | Status Change |
-|------|---------------|
-| BPF (all 8 API functions + kernel engine) | NOT IMPLEMENTED -> IMPLEMENTED |
-| Route management (all 5 API functions) | NOT IMPLEMENTED -> IMPLEMENTED |
-| PF_ROUTE routing socket + RTM messages | NOT IMPLEMENTED -> IMPLEMENTED |
-| DNS server management (all 6 functions) | NOT IMPLEMENTED -> IMPLEMENTED (5 real + 1 no-op) |
-| `QueryInterfaceTagList()` | NOT IMPLEMENTED -> IMPLEMENTED |
-| Packet filter framework (pfil + ipfilter) | (not listed) -> IMPLEMENTED |
-| Missing spec functions (5 functions) | NOT PRESENT -> ENTRY POINTS ADDED (stubs) |
-| `RemoveInterface()` | NOT PRESENT -> ENTRY POINT ADDED (stub) |
-| Roadshow slots 100-138 (39 entries) | NOT PRESENT -> ALL POPULATED |
-| inet_ntop/inet_pton (Roadshow slots) | NOT PRESENT -> IMPLEMENTED |
-| In_LocalAddr / In_CanForward | NOT PRESENT -> IMPLEMENTED |
-| mbuf_* access API (11 functions) | NOT PRESENT -> IMPLEMENTED |
-| getaddrinfo/getnameinfo family | NOT PRESENT -> IMPLEMENTED |
-| GetDefaultDomainName | NOT PRESENT -> IMPLEMENTED |
