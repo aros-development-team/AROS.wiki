@@ -3,7 +3,7 @@
 This document covers the Roadshow bsdsocket.library extended API (slots 51-138): BPF, routing, interface management, DNS, mbuf access, address conversion, name resolution, and more.
 
 For AmiTCP core stack and protocols, see [aros-wiki-arostcp.md](aros-wiki-arostcp.md).
-For Miami compatibility library, see [aros-wiki-arostcp-miami.md](aros-wiki-arostcp-miami.md).
+For Miami compatibility library, see [Miami TODO](./miami).
 
 Last updated against codebase: March 2026.
 
