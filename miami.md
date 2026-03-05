@@ -2,8 +2,8 @@
 
 This document covers the Miami compatibility layer that allows applications written for the Miami TCP/IP stack to run on AROSTCP. The Miami library acts as a wrapper, opening `bsdsocket.library` internally and delegating most calls to the core stack.
 
-For AmiTCP core stack and protocols, see [aros-wiki-arostcp.md](aros-wiki-arostcp.md).
-For Roadshow bsdsocket.library extensions (slots 51-138), see [aros-wiki-arostcp-roadshow.md](aros-wiki-arostcp-roadshow.md).
+For AmiTCP core stack and protocols, see [AROSTCP TODO](aros-wiki-arostcp.md).
+For Roadshow bsdsocket.library extensions (slots 51-138), see [Roadshow TODO](./roadshow).
 
 Last updated against codebase: March 2026.
 
