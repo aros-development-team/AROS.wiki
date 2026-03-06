@@ -7,7 +7,7 @@ For Miami compatibility library, see [Miami TODO](./miami).
 
 Last updated against codebase: March 2026.
 
-**Primary source file:** `api/amiga_roadshow.c` (2105 lines, 71 AROS_LH functions)
+**Primary source file:** `api/amiga_roadshow.c` (2042 lines, 71 AROS_LH functions)
 **Function table:** `api/amiga_libtables.c` (slots 51-138 in `UserLibrary_funcTable`)
 **Prototypes:** `clib/bsdsocket_protos.h` (AROS_LP macros for all functions)
 
@@ -32,8 +32,8 @@ Legacy Miami reserved slots.
 ### Slots 83-85: Network Monitoring (STUBS)
 `AddNetMonitorHookTagList`, `RemoveNetMonitorHook`, `GetNetworkStatistics`.
 
-### Slots 86-98: DNS / Database Enumeration (PARTIALLY IMPLEMENTED)
-`AddDomainNameServer` (real), `RemoveDomainNameServer` (real), `ReleaseDomainNameServerList` (real), `ObtainDomainNameServerList` (real), `setnetent` (stub), `endnetent` (stub), `getnetent` (stub), `setprotoent` (stub), `getprotoent` (real -- in `amiga_ndbent.c`), `setservent` (stub), `endservent` (stub), `getservent` (stub).
+### Slots 86-98: DNS / Database Enumeration (IMPLEMENTED)
+`AddDomainNameServer` (real), `RemoveDomainNameServer` (real), `ReleaseDomainNameServerList` (real), `ObtainDomainNameServerList` (real), `setnetent` (real -- in `amiga_ndbent.c`), `endnetent` (real -- in `amiga_ndbent.c`), `getnetent` (real -- in `amiga_ndbent.c`), `setprotoent` (real), `getprotoent` (real -- in `amiga_ndbent.c`), `setservent` (real -- in `amiga_ndbent.c`), `endservent` (real -- in `amiga_ndbent.c`), `getservent` (real -- in `amiga_ndbent.c`).
 
 ### Slot 99: inet_aton (IMPLEMENTED)
 `inet_aton` (real -- in `amiga_libcalls.c`).
@@ -155,6 +155,24 @@ Runtime add/remove/list and default domain name API are all present.
 - [x] `GetDefaultDomainName()` -- **IMPLEMENTED** (reads first domain from NDB->ndb_Domains)
 - [ ] `SetDefaultDomainName()` -- **NO-OP** (entry point present, but does nothing -- would need domain list rebuild)
 
+### Network Database Enumeration -- IMPLEMENTED
+All nine enumeration functions are fully implemented in `api/amiga_ndbent.c`. Each triplet follows the same pattern: acquire semaphore, iterate the NDB linked list, release semaphore.
+
+**Network entries (slots 90-92):**
+- [x] `setnetent()` -- resets iteration to start of `NDB->ndb_Networks`
+- [x] `endnetent()` -- clears iterator, releases semaphore
+- [x] `getnetent()` -- returns next `struct netent` from network database
+
+**Protocol entries (slots 93-94 + existing getprotoent):**
+- [x] `setprotoent()` -- resets iteration to start of `NDB->ndb_Protocols`
+- [x] `endprotoent()` -- clears iterator, releases semaphore
+- [x] `getprotoent()` -- returns next `struct protoent` from protocol database
+
+**Service entries (slots 95-97):**
+- [x] `setservent()` -- resets iteration to start of `NDB->ndb_Services`
+- [x] `endservent()` -- clears iterator, releases semaphore
+- [x] `getservent()` -- returns next `struct servent` from service database
+
 ---
 
 ### Address Conversion & Classification -- IMPLEMENTED (Slots 99-103)
@@ -237,6 +255,25 @@ Full implementations with IPv4/IPv6 support, independent of Miami equivalents.
 5. [ ] Implement RoadshowData API (`ObtainRoadshowData`, `ReleaseRoadshowData`, `ChangeRoadshowData`)
 6. [ ] Implement thread-safe resolvers (`gethostbyname_r`, `gethostbyaddr_r`)
 7. [ ] Implement IPF user-space API (if/when specification is finalized)
-8. [ ] Implement remaining network database enumeration (`setnetent`/`endnetent`/`getnetent`, `setservent`/`endservent`/`getservent`)
 
 ---
+
+## What Changed Since the Original Wiki Page
+
+| Item | Status Change |
+|------|---------------|
+| BPF (all 8 API functions + kernel engine) | NOT IMPLEMENTED -> IMPLEMENTED |
+| Route management (all 5 API functions) | NOT IMPLEMENTED -> IMPLEMENTED |
+| PF_ROUTE routing socket + RTM messages | NOT IMPLEMENTED -> IMPLEMENTED |
+| DNS server management (all 6 functions) | NOT IMPLEMENTED -> IMPLEMENTED (5 real + 1 no-op) |
+| `QueryInterfaceTagList()` | NOT IMPLEMENTED -> IMPLEMENTED |
+| Packet filter framework (pfil + ipfilter) | (not listed) -> IMPLEMENTED |
+| Missing spec functions (5 functions) | NOT PRESENT -> ENTRY POINTS ADDED (stubs) |
+| `RemoveInterface()` | NOT PRESENT -> ENTRY POINT ADDED (stub) |
+| Roadshow slots 100-138 (39 entries) | NOT PRESENT -> ALL POPULATED |
+| inet_ntop/inet_pton (Roadshow slots) | NOT PRESENT -> IMPLEMENTED |
+| In_LocalAddr / In_CanForward | NOT PRESENT -> IMPLEMENTED |
+| mbuf_* access API (11 functions) | NOT PRESENT -> IMPLEMENTED |
+| getaddrinfo/getnameinfo family | NOT PRESENT -> IMPLEMENTED |
+| GetDefaultDomainName | NOT PRESENT -> IMPLEMENTED |
+| Network database enumeration (9 functions) | STUBS -> IMPLEMENTED (setnetent/endnetent/getnetent, setprotoent/endprotoent/getprotoent, setservent/endservent/getservent) |
