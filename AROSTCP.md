@@ -2,8 +2,8 @@
 
 This document covers the AmiTCP-derived core network stack: protocols, kernel infrastructure, BSD socket API (slots 1-50), IPv6 support, configuration services, and command-line utilities.
 
-For Roadshow bsdsocket.library extensions (slots 51-138), see [aros-wiki-arostcp-roadshow.md](aros-wiki-arostcp-roadshow.md).
-For Miami compatibility library, see [aros-wiki-arostcp-miami.md](aros-wiki-arostcp-miami.md).
+For Roadshow bsdsocket.library extensions (slots 51-138), see [Roadshow TODO](./roadshow).
+For Miami compatibility library, see [Miami TODO](./miami).
 
 Last updated against codebase: March 2026.
 
