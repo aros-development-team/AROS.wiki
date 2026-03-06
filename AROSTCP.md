@@ -2,8 +2,8 @@
 
 This document covers the AmiTCP-derived core network stack: protocols, kernel infrastructure, BSD socket API (slots 1-50), IPv6 support, configuration services, and command-line utilities.
 
-For Roadshow bsdsocket.library extensions (slots 51-138), see [Roadshow TODO](./roadshow).
-For Miami compatibility library, see [Miami TODO](./miami).
+For Roadshow bsdsocket.library extensions (slots 51-138), see [aros-wiki-arostcp-roadshow.md](aros-wiki-arostcp-roadshow.md).
+For Miami compatibility library, see [aros-wiki-arostcp-miami.md](aros-wiki-arostcp-miami.md).
 
 Last updated against codebase: March 2026.
 
@@ -15,12 +15,29 @@ Last updated against codebase: March 2026.
 |----------|--------|-----------|
 | IPv4 | Complete | `netinet/ip_input.c`, `ip_output.c`, `in.c`, `in_pcb.c` |
 | IPv6 | Complete | `netinet6/ip6_input.c`, `ip6_output.c`, `in6.c`, `in6_pcb.c` |
-| TCP (v4+v6) | Complete | `netinet/tcp_input.c`, `tcp_output.c`, `tcp_usrreq.c` |
+| TCP (v4+v6) | Complete | `netinet/tcp_input.c` (2166), `tcp_output.c` (769), `tcp_usrreq.c` |
 | UDP (v4+v6) | Complete | `netinet/udp_usrreq.c`, `netinet6/udp6_usrreq.c` |
 | ICMP | Complete | `netinet/ip_icmp.c` |
 | ICMPv6 | Complete | `netinet6/icmp6.c` (548 lines) |
 | Raw IP (v4+v6) | Complete | `netinet/raw_ip.c` |
 | ARP | Complete | `net/sana2arp.c` |
+
+### TCP Congestion Control & Modern Extensions -- IMPLEMENTED
+
+The TCP stack implements modern congestion control algorithms, all enabled by default:
+
+| Feature | RFC | Status | Details |
+|---------|-----|--------|---------|
+| SACK (Selective ACK) | RFC 2018 | Complete | Negotiation via `TF_SACK_PERMIT`, block parsing/generation, `MAX_SACK_BLKS` limit |
+| NewReno Fast Recovery | RFC 3782 | Complete | Partial ACK detection via `snd_recover`, `TF_IN_FASTRECOV` state tracking |
+| ECN (Explicit Congestion Notification) | RFC 3168 | Complete | CE codepoint detection, ECE/CWR handshake, IP ECT(0) marking |
+
+**Defaults:** `tcp_do_sack = 1`, `tcp_do_newreno = 1` (both enabled in `tcp_subr.c`).
+
+Key implementation points:
+- SACK negotiation occurs during SYN exchange; SACK blocks are generated from the reassembly queue
+- NewReno replaces legacy Reno -- a single packet loss in a window triggers partial ACK handling instead of full slow-start
+- ECN negotiation uses TH_ECE|TH_CWR flags in SYN; congestion-experienced packets trigger ECE signaling to the sender
 
 ---
 
@@ -28,7 +45,7 @@ Last updated against codebase: March 2026.
 
 | Feature | Status | Key Files |
 |---------|--------|-----------|
-| SANA-II device integration | Complete | `net/if_sana.c`, `sana2config.c` |
+| SANA-II device integration | Complete | `net/if_sana.c`, `sana2config.c` (see note below) |
 | Loopback interface | Complete | `net/if_loop.c` |
 | Interface management | Complete | `net/if.c` |
 | Routing table (radix tree) | Complete | `net/route.c` (611 lines), `net/radix.c` (710 lines) |
@@ -36,6 +53,8 @@ Last updated against codebase: March 2026.
 | BPF (packet capture/filter) | Complete | `net/bpf.c` (493 lines), `net/bpf_filter.c` (401 lines) |
 | Packet filter framework | Complete | `net/pfil.c` (147 lines, conditional on `ENABLE_PACKET_FILTER`) |
 | IP Filter / firewall | Complete | `net/ipfilter.c` (566 lines, rule engine, NAT support) |
+
+**SANA-II Request Allocation:** By default, `sana2config.c` allocates 16 I/O requests per interface (the original AmiTCP value). On non-m68k architectures, `SANA2_LARGEREQALLOCS` is automatically defined, enabling larger request pools for higher throughput.
 
 ---
 
@@ -147,7 +166,22 @@ IPv6 address management ioctls are handled in `in6_control()`:
 
 ---
 
-## Network Utilities -- IMPLEMENTED
+## Firewall Preferences Application -- IMPLEMENTED
+
+A Zune/MUI preferences application at `AROS/workbench/prefs/firewall/` provides a GUI for managing IP filter and NAT rules.
+
+| Feature | Description |
+|---------|-------------|
+| Filter rules editor | Add, edit, remove, reorder IP filter rules (`ipf.rules`) |
+| NAT rules editor | Add, edit, remove NAT/redirect rules (`ipnat.rules`) |
+| Sub-window editing | Rule parameters edited in separate pop-up windows with Use/Cancel |
+| Theme-aware buttons | Probes for `THEME:Images/Gadgets/` icons; falls back to text buttons |
+| Locale support | Full FlexCat catalog localization (49 string entries) |
+| PrefsEditor subclass | Integrates with AROS Prefs framework (Save/Use/Cancel semantics) |
+
+**Configuration files:** Reads/writes `ENV:AROSTCP/ipf.rules` and `ENV:AROSTCP/ipnat.rules`, with ENVARC copies for persistence.
+
+**Source files:** `main.c`, `fweditor.c` (MUI editor class), `filter.c` (filter rule I/O), `nat.c` (NAT rule I/O), `prefsdata.c` (orchestration), `locale.c`, `args.c`.
 
 | Utility | Location |
 |---------|----------|
@@ -164,6 +198,26 @@ IPv6 address management ioctls are handled in `in6_control()`:
 | `whoami` | `common/C/whoami.c` |
 | `ipf` | `common/C/ipf/` (IP Filter rule management) |
 | `ipnat` | `common/C/ipnat/` (NAT rule management) |
+| `ip` | `common/C/ip/` (iproute2-style network tool, see below) |
+
+### The `ip` Command
+
+The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interface for network management on AROS, adapted to the BSD/SANA-II kernel APIs.
+
+**Usage:** `ip [-V] [-s] [-d] [-r] [-f family] [-4|-6|-0] OBJECT [COMMAND]`
+
+| Object | Aliases | Description |
+|--------|---------|-------------|
+| `link` | `l` | Display/manage network interfaces (flags, MTU, state, link-layer addresses) |
+| `addr` | `address`, `a` | Display/manage interface addresses (IPv4 + IPv6 with prefix lengths) |
+| `route` | `r` | Display routing tables (parsed from kernel routing messages) |
+| `neigh` | `neighbor`, `n` | Display neighbor cache (ARP for IPv4, NDP for IPv6) |
+| `maddr` | `maddress` | Display multicast group memberships |
+| `mroute` | | Display multicast routing cache |
+| `rule` | `ru` | Policy routing rules (stub -- AROS lacks RPDB) |
+| `netns` | | Network namespaces (stub -- AROS lacks namespaces) |
+
+**Source files:** `ip.c` (main dispatcher), `ip_link.c`, `ip_addr.c`, `ip_route.c`, `ip_neigh.c`, `ip_maddr.c`, `ip_stub.c`, `ip_util.c` (formatting helpers).
 
 ---
 
@@ -204,11 +258,11 @@ IPv6 address management ioctls are handled in `in6_control()`:
 | `in_cksum.c` | IPv4/TCP checksum calculation |
 | `in_cksum_sse2.c` | Optimized SSE2 checksum |
 | `in.c` | IPv4 address utilities & interface configuration |
-| `tcp_input.c` | TCP segment reception & state machine |
-| `tcp_output.c` | TCP segment transmission |
+| `tcp_input.c` | TCP segment reception & state machine (2166 lines; SACK/NewReno/ECN) |
+| `tcp_output.c` | TCP segment transmission (769 lines; SACK option generation, ECN marking) |
 | `tcp_usrreq.c` | TCP user request processing |
-| `tcp_subr.c` | TCP support routines |
-| `tcp_timer.c` | TCP retransmit & keepalive timers |
+| `tcp_subr.c` | TCP support routines (511 lines; default enables for SACK/NewReno) |
+| `tcp_timer.c` | TCP retransmit & keepalive timers (314 lines) |
 | `tcp_debug.c` | TCP debug tracing |
 | `udp_usrreq.c` | UDP datagram handling |
 | `raw_ip.c` | Raw IPv4 socket support |
@@ -245,7 +299,7 @@ IPv6 address management ioctls are handled in `in6_control()`:
 | `raw_usrreq.c` | Raw socket user requests |
 | `netisr.c` | Network interrupt scheduler |
 | `sana2arp.c` | ARP (Address Resolution Protocol) |
-| `sana2config.c` | SANA-II device configuration |
+| `sana2config.c` | SANA-II device configuration (16 reqs default; larger with `SANA2_LARGEREQALLOCS`) |
 | `sana2copybuff.c` | Buffer copying utilities |
 | `sana2perror.c` | SANA-II error reporting |
 | `bpf.c` | Berkeley Packet Filter, packet capture (493 lines) |
