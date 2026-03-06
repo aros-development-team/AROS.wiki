@@ -8,7 +8,7 @@ For Roadshow bsdsocket.library extensions (slots 51-138), see [Roadshow TODO](./
 Last updated against codebase: March 2026.
 
 **Primary source files:**
-- `api/miami_api.c` (~2000 lines) -- All Miami AROS_LH function implementations
+- `api/miami_api.c` (~1170 lines) -- All Miami AROS_LH function implementations
 - `api/miami_functable.c` -- Function dispatch table (60 user slots + 4 library management)
 - `api/miami_api.h` -- MiamiBase structure definition
 
