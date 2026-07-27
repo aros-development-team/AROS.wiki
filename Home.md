@@ -6,6 +6,8 @@ AROS is on linen! If you want to discuss AROS, or have questions - point your br
 
 Old Slack link - (https://join.slack.com/t/arosdevteam/shared_invite/enQtOTc4Mzg0NDIzNzQ0LWQ2NWZmNmMwNGIwNGEyNTgxNzU3MGFjMTk3ZThmOTQ1MTVjMzhmNTllYWQ0ZTUxMjBjMGE0Y2VjMDJmNTc5MzI)
 
+Before reporting nugs and issues please make sure and read the following first [Build System TODO page](./issues-and-bugs)
+
 This Wiki is used to list items that are being worked on, planned, or issues that are known for AROS components and targets. It is not intended to be used as a definitive list, but just an indication of some of the things going on and on the horizon.
 
 + [Build System TODO page](./build-system-list)
