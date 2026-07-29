@@ -2,14 +2,13 @@
 
 This document covers the AmiTCP-derived core network stack: protocols, kernel infrastructure, BSD socket API (slots 1-50), IPv6 support, configuration services, and command-line utilities.
 
-For Roadshow bsdsocket.library extensions (slots 51-138), see [Roadshow TODO](./roadshow).
-For Miami compatibility library, see [Miami TODO](./miami).
+**Related pages:** [Roadshow extensions](./roadshow) Â· [Miami compatibility library](./miami)
 
-Last updated against codebase: March 2026.
+Last updated against codebase: July 2026.
 
 ---
 
-## Core Protocol Support -- IMPLEMENTED
+## Core Protocol Support
 
 | Protocol | Status | Key Files |
 |----------|--------|-----------|
@@ -22,26 +21,40 @@ Last updated against codebase: March 2026.
 | Raw IP (v4+v6) | Complete | `netinet/raw_ip.c` |
 | ARP | Complete | `net/sana2arp.c` |
 
-### TCP Congestion Control & Modern Extensions -- IMPLEMENTED
+### TCP Congestion Control & Modern Extensions
 
-The TCP stack implements modern congestion control algorithms, all enabled by default:
+TCP uses a pluggable congestion-control framework (`netinet/tcp_cc.h`): a `struct tcp_cc_algo`
+vtable (`on_ack`/`on_loss`/`on_rto`/`on_ecn`) selected per connection via `t_cc_algo`, with two
+built-in algorithms. Half-open connections are held in a SYN cache with stateless SYN-cookie
+overflow (`tcp_syncache.c`).
 
-| Feature | RFC | Status | Details |
-|---------|-----|--------|---------|
-| SACK (Selective ACK) | RFC 2018 | Complete | Negotiation via `TF_SACK_PERMIT`, block parsing/generation, `MAX_SACK_BLKS` limit |
-| NewReno Fast Recovery | RFC 3782 | Complete | Partial ACK detection via `snd_recover`, `TF_IN_FASTRECOV` state tracking |
-| ECN (Explicit Congestion Notification) | RFC 3168 | Complete | CE codepoint detection, ECE/CWR handshake, IP ECT(0) marking |
+| Feature | RFC | Default | Details |
+|---------|-----|---------|---------|
+| CUBIC | RFC 8312 | **on (default algo)** | `tcp_cc_cubic.c`; `tcp_cc_default = TCP_CC_CUBIC` |
+| NewReno | RFC 5681/6582 | on (fallback) | `tcp_cc_newreno.c`; `tcp_do_newreno = 1` |
+| SACK negotiation | RFC 2018 | on | `TF_SACK_PERMIT`, block parse/generate, `tcp_do_sack = 1` |
+| SYN cache + cookies | RFC 4987 | on | `tcp_syncache.c`; `tcp_syncookies = 1` |
+| Initial window (IW10) | RFC 6928 | on | `MIN(10Â·mss, MAX(2Â·mss, 14600))` |
+| ECN | RFC 3168 | **off** | negotiated (`TF_ECN_PERMIT`); `tcp_do_ecn = 0` |
+| PRR | RFC 6937 | **off** | `tcp_do_prr = 0` |
+| SACK-based loss recovery | RFC 6675 | **off** | per-connection scoreboard; gated by `tcp_do_prr` |
 
-**Defaults:** `tcp_do_sack = 1`, `tcp_do_newreno = 1` (both enabled in `tcp_subr.c`).
+**Defaults (`tcp_subr.c`):** CUBIC congestion control, SACK negotiation, NewReno recovery and SYN
+cookies are enabled. ECN, PRR and SACK-based loss recovery are implemented but **off by default**
+pending end-to-end validation â€” with `tcp_do_ecn`/`tcp_do_prr` at 0 the classic NewReno/CUBIC fast
+recovery path runs unchanged.
 
 Key implementation points:
-- SACK negotiation occurs during SYN exchange; SACK blocks are generated from the reassembly queue
-- NewReno replaces legacy Reno -- a single packet loss in a window triggers partial ACK handling instead of full slow-start
-- ECN negotiation uses TH_ECE|TH_CWR flags in SYN; congestion-experienced packets trigger ECE signaling to the sender
+- SACK negotiation occurs during SYN exchange; SACK blocks are generated from the reassembly queue.
+- The out-of-order reassembly queue is length-bounded to resist memory-exhaustion from a gapped
+  stream.
+- When enabled, ECN marks ECT(0) only on freshly transmitted data and reacts once per window; PRR
+  paces the fast-recovery send rate toward `snd_ssthresh`; SACK recovery drives pipe estimation and
+  next-segment selection from the scoreboard.
 
 ---
 
-## Network Interface Layer -- IMPLEMENTED
+## Network Interface Layer
 
 | Feature | Status | Key Files |
 |---------|--------|-----------|
@@ -58,7 +71,7 @@ Key implementation points:
 
 ---
 
-## BSD Socket API (Slots 1-50) -- IMPLEMENTED
+## BSD Socket API (Slots 1-50)
 
 The core bsdsocket.library function table provides 50 slots for standard AmiTCP BSD socket operations. All are fully implemented.
 
@@ -90,7 +103,7 @@ The core bsdsocket.library function table provides 50 slots for standard AmiTCP 
 | 24 | `SetErrnoPtr` | 49 | `SocketBaseTagList` |
 | 25 | `ObtainSocket` | 50 | `GetSocketEvents` |
 
-**Implementation files:** `api/amiga_libcalls.c` (address conversion), `api/gethostnamadr.c` (name resolution), `api/getxbyy.c` (service/protocol/network lookups), `kern/uipc_socket.c` + `uipc_socket2.c` (socket core).
+**Implementation files:** `api/amiga_libcalls.c` (address conversion), `api/gethostnamadr.c` (name resolution) with `api/dns_cache.c` (TTL-aware DNS response cache), `api/getxbyy.c` (service/protocol/network lookups), `kern/uipc_socket.c` + `uipc_socket2.c` (socket core).
 
 ### SO_REUSEPORT vs SO_REUSEADDR Semantics
 BSD-standard behavior is implemented in `netinet/in_pcb.c`:
@@ -100,9 +113,9 @@ BSD-standard behavior is implemented in `netinet/in_pcb.c`:
 
 ---
 
-## IPv6 Control Plane -- IMPLEMENTED
+## IPv6 Control Plane
 
-### `IPPROTO_IPV6` Socket Options -- FUNCTIONAL
+### `IPPROTO_IPV6` Socket Options
 `ip6_ctloutput()` in `netinet6/in6_proto.c` (lines 261-508) implements real option handling with backing kernel state for both PRCO_SETOPT and PRCO_GETOPT.
 
 - [x] `IPV6_JOIN_GROUP` -- calls `in6_joingroup_inp()` -> `in6_addmulti()` -> MLD report
@@ -114,9 +127,9 @@ BSD-standard behavior is implemented in `netinet/in_pcb.c`:
 - [x] `IPV6_RECVPKTINFO` -- sets/clears `IN6P_PKTINFO` flag
 - [x] `IPV6_TCLASS` -- sets `inp->in6p_tclass`
 - [x] `IPV6_UNICAST_HOPS` -- sets `inp->in6p_hops`
-- [ ] `IPV6_HOPLIMIT` -- **NOT HANDLED** (get/set hop limit ancillary data)
+- [ ] `IPV6_HOPLIMIT` -- Not implemented (get/set hop limit ancillary data)
 
-### NDP (Neighbor Discovery Protocol) -- IMPLEMENTED
+### NDP (Neighbor Discovery Protocol)
 
 | Feature | Status | Key Files |
 |---------|--------|-----------|
@@ -125,7 +138,7 @@ BSD-standard behavior is implemented in `netinet/in_pcb.c`:
 | SLAAC (Stateless Auto-config) | Complete | `netinet6/nd6_rtr.c` (RA processing, prefix handling) |
 | Router Discovery | Complete | `netinet6/nd6_rtr.c` (RS/RA) |
 
-### IPv6 Multicast -- IMPLEMENTED
+### IPv6 Multicast
 Full multicast stack with MLD protocol support.
 
 - [x] Per-socket IPv6 group membership list (`struct ip6_moptions`, max 20 groups)
@@ -140,7 +153,7 @@ Full multicast stack with MLD protocol support.
 - [x] SANA-II multicast MAC registration (`sana_add_mcast6` / `sana_del_mcast6`)
 - [x] IPv6 multicast output (`ip6_output.c` -- interface selection, hop limit, loopback)
 
-### `IoctlSocket()` -- IPv6 Ioctls -- IMPLEMENTED
+### `IoctlSocket()` -- IPv6 Ioctls
 IPv6 address management ioctls are handled in `in6_control()`:
 
 - [x] `SIOCGIFADDR_IN6` -- get IPv6 interface address
@@ -152,7 +165,7 @@ IPv6 address management ioctls are handled in `in6_control()`:
 
 ---
 
-## Configuration & Services -- IMPLEMENTED
+## Configuration & Services
 
 | Feature | Status | Key Files |
 |---------|--------|-----------|
@@ -166,7 +179,7 @@ IPv6 address management ioctls are handled in `in6_control()`:
 
 ---
 
-## Firewall Preferences Application -- IMPLEMENTED
+## Firewall Preferences Application
 
 A Zune/MUI preferences application at `AROS/workbench/prefs/firewall/` provides a GUI for managing IP filter and NAT rules.
 
@@ -253,15 +266,18 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | `in_proto.c` | IPv4 protocol family/domain initialization |
 | `ip_input.c` | IPv4 packet reception & routing |
 | `ip_output.c` | IPv4 packet transmission & fragmentation |
-| `ip_icmp.c` | ICMP (ping, error messages) |
+| `ip_icmp.c` | ICMP (ping, error messages; token-bucket error rate limiting) |
 | `in_pcb.c` | Protocol control blocks (TCP/UDP connection state) |
 | `in_cksum.c` | IPv4/TCP checksum calculation |
-| `in_cksum_sse2.c` | Optimized SSE2 checksum |
+| `in_cksum_sse2.c` | Optimized SSE2 checksum (x86_64) |
+| `in_cksum_neon.c` | Optimized NEON checksum (AArch64) |
 | `in.c` | IPv4 address utilities & interface configuration |
-| `tcp_input.c` | TCP segment reception & state machine (2166 lines; SACK/NewReno/ECN) |
-| `tcp_output.c` | TCP segment transmission (769 lines; SACK option generation, ECN marking) |
+| `tcp_input.c` | TCP segment reception & state machine (pluggable CC, SACK, ECN) |
+| `tcp_output.c` | TCP segment transmission (SACK option generation, ECN marking) |
 | `tcp_usrreq.c` | TCP user request processing |
-| `tcp_subr.c` | TCP support routines (511 lines; default enables for SACK/NewReno) |
+| `tcp_subr.c` | TCP support routines; congestion-control defaults, SYN cookies, ISN generation |
+| `tcp_cc_newreno.c` / `tcp_cc_cubic.c` | Pluggable congestion control (NewReno; CUBIC, default) |
+| `tcp_syncache.c` | SYN cache and stateless SYN cookies |
 | `tcp_timer.c` | TCP retransmit & keepalive timers (314 lines) |
 | `tcp_debug.c` | TCP debug tracing |
 | `udp_usrreq.c` | UDP datagram handling |
@@ -277,7 +293,8 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | `in6_pcb.c` | IPv6 PCB bind/connect/lookup (223 lines) |
 | `in6_proto.c` | IPv6 protocol switch, `ip6_ctloutput` (512 lines) |
 | `in6_cksum.c` | IPv6 checksum calculation |
-| `in6_cksum_sse2.c` | Optimized SSE2 IPv6 checksum |
+| `in6_cksum_sse2.c` | Optimized SSE2 IPv6 checksum (x86_64) |
+| `in6_cksum_neon.c` | Optimized NEON IPv6 checksum (AArch64) |
 | `icmp6.c` | ICMPv6 echo, parameter problem, time exceeded (548 lines) |
 | `nd6.c` | Neighbor cache, NUD, ND option parsing (1007 lines) |
 | `nd6_nbr.c` | NS/NA processing, DAD (750 lines) |
