@@ -17,7 +17,9 @@ Last updated against codebase: July 2026.
 | TCP (v4+v6) | Complete | `netinet/tcp_input.c` (2166), `tcp_output.c` (769), `tcp_usrreq.c` |
 | UDP (v4+v6) | Complete | `netinet/udp_usrreq.c`, `netinet6/udp6_usrreq.c` |
 | ICMP | Complete | `netinet/ip_icmp.c` |
-| ICMPv6 | Complete | `netinet6/icmp6.c` (548 lines) |
+| ICMPv6 | Complete (incl. PMTUD, RFC 8201) | `netinet6/icmp6.c` (676 lines) |
+| IGMP | IGMPv2 host (RFC 2236) | `netinet/igmp.c` (398 lines) |
+| MLD | MLDv1 (RFC 2710) + MLDv2 (RFC 3810), host | `netinet6/mld6.c` (551 lines) |
 | Raw IP (v4+v6) | Complete | `netinet/raw_ip.c` |
 | ARP | Complete | `net/sana2arp.c` |
 
@@ -113,6 +115,27 @@ BSD-standard behavior is implemented in `netinet/in_pcb.c`:
 
 ---
 
+## IPv4 Multicast
+
+Host-side IPv4 group membership with IGMPv2, mirroring the IPv6 multicast path.
+
+- [x] Per-socket group membership options (`struct ip_moptions`, max 20 groups) via `IP_ADD_MEMBERSHIP` / `IP_DROP_MEMBERSHIP` / `IP_MULTICAST_IF` / `IP_MULTICAST_TTL` / `IP_MULTICAST_LOOP` (`ip_setmoptions`/`ip_getmoptions` in `netinet/ip_output.c`)
+- [x] Per-interface group table (`struct in_multi` linked list, `in_multihead`) with reference counting (`in_addmulti`/`in_delmulti` in `netinet/in.c`)
+- [x] SANA-II multicast MAC registration -- RFC 1112 class-D â†’ `01:00:5e:XX:XX:XX` mapping programmed into the NIC filter via `S2_ADDMULTICASTADDRESS`/`S2_DELMULTICASTADDRESS` (`sana_add_mcast`/`sana_del_mcast`)
+- [x] IGMPv2 host protocol (RFC 2236, `netinet/igmp.c`)
+  - [x] Unsolicited Membership Report on join; Leave Group on last-reporter drop
+  - [x] Membership Query handling (general and group-specific) with randomized report delay
+  - [x] Report suppression on hearing another host's report
+  - [x] Per-membership state machine (`IGMP_OTHERMEMBER` / `IGMP_IREPORTEDLAST`); fast/slow timers
+  - [x] Router Alert (RFC 2113) IP option on outgoing messages
+  - [x] 224.0.0.1 (all-hosts) exemption
+- [x] IGMP protocol switch entry (`IPPROTO_IGMP`) wired in `netinet/in_proto.c`
+
+The stack is a host (group member) only: there is no IGMP querier/router role and no multicast
+routing (mrouted). Built under `-DENABLE_MULTICAST`.
+
+---
+
 ## IPv6 Control Plane
 
 ### `IPPROTO_IPV6` Socket Options
@@ -127,7 +150,8 @@ BSD-standard behavior is implemented in `netinet/in_pcb.c`:
 - [x] `IPV6_RECVPKTINFO` -- sets/clears `IN6P_PKTINFO` flag
 - [x] `IPV6_TCLASS` -- sets `inp->in6p_tclass`
 - [x] `IPV6_UNICAST_HOPS` -- sets `inp->in6p_hops`
-- [ ] `IPV6_HOPLIMIT` -- Not implemented (get/set hop limit ancillary data)
+- [x] `IPV6_HOPLIMIT` -- sets/clears `IN6P_HOPLIMIT`; received hop limit delivered as an ancillary
+  `cmsg` on UDP/IPv6 receive (RFC 3542, `udp6_saveopt` in `netinet6/udp6_usrreq.c`)
 
 ### NDP (Neighbor Discovery Protocol)
 
@@ -143,13 +167,16 @@ Full multicast stack with MLD protocol support.
 
 - [x] Per-socket IPv6 group membership list (`struct ip6_moptions`, max 20 groups)
 - [x] Per-interface multicast group table (`struct in6_multi` linked list, `in6_multihead`)
-- [x] MLD (Multicast Listener Discovery) -- MLDv1 per RFC 2710 (`netinet6/mld6.c`, 386 lines)
+- [x] MLD (Multicast Listener Discovery) -- MLDv1 (RFC 2710) + MLDv2 (RFC 3810), host role (`netinet6/mld6.c`, 551 lines)
   - [x] Query/Report/Done message handling
   - [x] Per-group state machine (IDLE/LAZY/SLEEPING/AWAKENING)
   - [x] Report timer with random delay
   - [x] Report suppression on hearing other reports
   - [x] Unsolicited reports on join, Done on leave
   - [x] ff02::1 (all-nodes) exemption per RFC 2710 Section 6
+  - [x] MLDv2: query recognised by length, floating-point Max Response Code decoded, answered with
+    a type-143 Report (single MODE_IS_EXCLUDE record, no sources) to ff02::16; MLDv1 queriers still
+    receive MLDv1 Reports (RFC 3810 Â§8 backward compatibility)
 - [x] SANA-II multicast MAC registration (`sana_add_mcast6` / `sana_del_mcast6`)
 - [x] IPv6 multicast output (`ip6_output.c` -- interface selection, hop limit, loopback)
 
@@ -162,6 +189,13 @@ IPv6 address management ioctls are handled in `in6_control()`:
 - [x] `SIOCGIFDSTADDR_IN6` -- get destination address (point-to-point)
 - [x] `SIOCGIFNETMASK_IN6` -- get network mask
 - [x] `SIOCGLIFADDR` -- enumerate addresses (used by `getifaddrs`)
+
+### IPv6 Datagram Processing
+
+| Feature | RFC | Details |
+|---------|-----|---------|
+| Path MTU Discovery | RFC 8201 | ICMPv6 Packet Too Big records the reported next-hop MTU on the destination route (`icmp6_update_pmtu` in `netinet6/icmp6.c`, clamped to `IPV6_MMTU`, lowered only); `ip6_output.c` sizes datagrams to the discovered PMTU so packets are not black-holed |
+| Extension-header conformance | RFC 8200 | Hop-by-Hop / Destination Options TLVs are walked with Pad1/PadN recognition and unknown-option handling by the two high-order type bits (skip / discard / discard + ICMPv6 Parameter Problem, the last suppressed for multicast destinations); the Routing header is processed by Segments Left (skipped when 0, else Parameter Problem on the type field) -- `netinet6/ip6_input.c` |
 
 ---
 
@@ -263,15 +297,16 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 
 | File | Description |
 |------|-------------|
-| `in_proto.c` | IPv4 protocol family/domain initialization |
+| `in_proto.c` | IPv4 protocol family/domain initialization (incl. `IPPROTO_IGMP` protosw) |
 | `ip_input.c` | IPv4 packet reception & routing |
-| `ip_output.c` | IPv4 packet transmission & fragmentation |
+| `ip_output.c` | IPv4 packet transmission & fragmentation; multicast options (`ip_setmoptions`) |
+| `igmp.c` | IGMPv2 host membership (RFC 2236): reports, query response, leave, timers |
 | `ip_icmp.c` | ICMP (ping, error messages; token-bucket error rate limiting) |
 | `in_pcb.c` | Protocol control blocks (TCP/UDP connection state) |
 | `in_cksum.c` | IPv4/TCP checksum calculation |
 | `in_cksum_sse2.c` | Optimized SSE2 checksum (x86_64) |
 | `in_cksum_neon.c` | Optimized NEON checksum (AArch64) |
-| `in.c` | IPv4 address utilities & interface configuration |
+| `in.c` | IPv4 address utilities & interface configuration; multicast membership (`in_addmulti`/`in_delmulti`, SANA-II MAC registration) |
 | `tcp_input.c` | TCP segment reception & state machine (pluggable CC, SACK, ECN) |
 | `tcp_output.c` | TCP segment transmission (SACK option generation, ECN marking) |
 | `tcp_usrreq.c` | TCP user request processing |
@@ -287,20 +322,20 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 
 | File | Description |
 |------|-------------|
-| `ip6_input.c` | IPv6 packet reception & routing (273 lines) |
-| `ip6_output.c` | IPv6 packet transmission, multicast output (298 lines) |
+| `ip6_input.c` | IPv6 packet reception & routing; RFC 8200 extension-header conformance (782 lines) |
+| `ip6_output.c` | IPv6 packet transmission, multicast output, RFC 8201 PMTU honouring (305 lines) |
 | `in6.c` | IPv6 address management, ioctls, multicast (788 lines) |
 | `in6_pcb.c` | IPv6 PCB bind/connect/lookup (223 lines) |
-| `in6_proto.c` | IPv6 protocol switch, `ip6_ctloutput` (512 lines) |
+| `in6_proto.c` | IPv6 protocol switch, `ip6_ctloutput` (incl. `IPV6_HOPLIMIT`) (541 lines) |
 | `in6_cksum.c` | IPv6 checksum calculation |
 | `in6_cksum_sse2.c` | Optimized SSE2 IPv6 checksum (x86_64) |
 | `in6_cksum_neon.c` | Optimized NEON IPv6 checksum (AArch64) |
-| `icmp6.c` | ICMPv6 echo, parameter problem, time exceeded (548 lines) |
+| `icmp6.c` | ICMPv6 echo, parameter problem, time exceeded, Packet Too Big / PMTU update (676 lines) |
 | `nd6.c` | Neighbor cache, NUD, ND option parsing (1007 lines) |
 | `nd6_nbr.c` | NS/NA processing, DAD (750 lines) |
 | `nd6_rtr.c` | RS/RA processing, SLAAC, prefix management (906 lines) |
-| `mld6.c` | MLDv1 multicast listener discovery (386 lines) |
-| `udp6_usrreq.c` | UDP over IPv6 |
+| `mld6.c` | MLDv1 + MLDv2 multicast listener discovery, host role (551 lines) |
+| `udp6_usrreq.c` | UDP over IPv6; `IPV6_HOPLIMIT` ancillary delivery (`udp6_saveopt`) |
 
 ### net/ (Generic Network Layer)
 
@@ -328,4 +363,6 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 
 ## Core Stack Remaining Backlog
 
-1. [ ] Implement `IPV6_HOPLIMIT` socket option (ancillary data for received hop limit)
+1. [ ] Deliver `IPV6_PKTINFO` as ancillary data on UDP/IPv6 receive (`IPV6_HOPLIMIT` is done; `udp6_input` has the hook)
+2. [ ] Prepend a Hop-by-Hop Router Alert option to MLDv1/MLDv2 reports (IGMP already carries one)
+3. [ ] IGMP/MLD querier (router) role and multicast routing (mrouted) -- host membership only today
