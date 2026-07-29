@@ -1,11 +1,10 @@
-# AROSTCP -- Roadshow bsdsocket.library Extensions
+# AROSTCP -- Roadshow `bsdsocket.library` Extensions
 
-This document covers the Roadshow bsdsocket.library extended API (slots 51-138): BPF, routing, interface management, DNS, mbuf access, address conversion, name resolution, and more.
+This document covers the Roadshow `bsdsocket.library` extended API (slots 51-138): BPF, routing, interface management, DNS, mbuf access, address conversion, name resolution, and more.
 
-For AmiTCP core stack and protocols, see [AROSTCP TODO](./AROSTCP).
-For Miami compatibility library, see [Miami TODO](./miami).
+**Related pages:** [Core network stack](./arostcp) Â· [Miami compatibility library](./miami)
 
-Last updated against codebase: March 2026.
+Last updated against codebase: July 2026.
 
 **Primary source file:** `api/amiga_roadshow.c` (2042 lines, 71 AROS_LH functions)
 **Function table:** `api/amiga_libtables.c` (slots 51-138 in `UserLibrary_funcTable`)
@@ -20,61 +19,61 @@ The library dispatch table contains 138 slots (plus sentinel). All slots have en
 ### Slots 51-60: Reserved (10 Null entries)
 Legacy Miami reserved slots.
 
-### Slots 61-68: BPF (IMPLEMENTED)
+### Slots 61-68: BPF
 `bpf_open`, `bpf_close`, `bpf_read`, `bpf_write`, `bpf_set_notify_mask`, `bpf_set_interrupt_mask`, `bpf_ioctl`, `bpf_data_waiting`.
 
-### Slots 69-73: Route Management (IMPLEMENTED)
+### Slots 69-73: Route Management
 `AddRouteTagList`, `DeleteRouteTagList`, `ChangeRouteTagList`, `FreeRouteInfo`, `GetRouteInfo`.
 
-### Slots 74-82: Interface Management (PARTIALLY IMPLEMENTED)
-`AddInterfaceTagList` (stub), `ConfigureInterfaceTagList` (stub), `ReleaseInterfaceList` (stub), `ObtainInterfaceList` (stub), `QueryInterfaceTagList` (real -- in `amiga_netstat.c`), `CreateAddrAllocMessageA` (stub), `DeleteAddrAllocMessage` (stub), `BeginInterfaceConfig` (stub), `AbortInterfaceConfig` (stub).
+### Slots 74-82: Interface Management
+`AddInterfaceTagList` (Stub), `ConfigureInterfaceTagList` (Stub), `ReleaseInterfaceList` (Stub), `ObtainInterfaceList` (Stub), `QueryInterfaceTagList` (real -- in `amiga_netstat.c`), `CreateAddrAllocMessageA` (Stub), `DeleteAddrAllocMessage` (Stub), `BeginInterfaceConfig` (Stub), `AbortInterfaceConfig` (Stub).
 
-### Slots 83-85: Network Monitoring (STUBS)
+### Slots 83-85: Network Monitoring
 `AddNetMonitorHookTagList`, `RemoveNetMonitorHook`, `GetNetworkStatistics`.
 
-### Slots 86-98: DNS / Database Enumeration (IMPLEMENTED)
+### Slots 86-98: DNS / Database Enumeration
 `AddDomainNameServer` (real), `RemoveDomainNameServer` (real), `ReleaseDomainNameServerList` (real), `ObtainDomainNameServerList` (real), `setnetent` (real -- in `amiga_ndbent.c`), `endnetent` (real -- in `amiga_ndbent.c`), `getnetent` (real -- in `amiga_ndbent.c`), `setprotoent` (real), `getprotoent` (real -- in `amiga_ndbent.c`), `setservent` (real -- in `amiga_ndbent.c`), `endservent` (real -- in `amiga_ndbent.c`), `getservent` (real -- in `amiga_ndbent.c`).
 
-### Slot 99: inet_aton (IMPLEMENTED)
+### Slot 99: inet_aton
 `inet_aton` (real -- in `amiga_libcalls.c`).
 
-### Slots 100-101: Address Conversion (IMPLEMENTED)
+### Slots 100-101: Address Conversion
 `inet_ntop` (wrapper to `__inet_ntop`), `inet_pton` (wrapper to `__inet_pton`).
 
-### Slots 102-103: Address Classification (IMPLEMENTED)
+### Slots 102-103: Address Classification
 `In_LocalAddr` (wrapper to `in_localaddr`), `In_CanForward` (wrapper to `in_canforward`).
 
-### Slots 104-114: Mbuf Access API (IMPLEMENTED)
+### Slots 104-114: Mbuf Access API
 `mbuf_copym`, `mbuf_copydata`, `mbuf_copyback`, `mbuf_free`, `mbuf_freem`, `mbuf_get`, `mbuf_gethdr`, `mbuf_prepend`, `mbuf_adj`, `mbuf_cat`, `mbuf_pullup`.
 
-### Slots 115-116: Server Socket API (STUBS)
+### Slots 115-116: Server Socket API
 `ProcessIsServer` (returns FALSE), `ObtainServerSocket` (returns -1/ENOSYS).
 
-### Slots 117-118: Default Domain Name (PARTIALLY IMPLEMENTED)
-`GetDefaultDomainName` (real), `SetDefaultDomainName` (no-op).
+### Slots 117-118: Default Domain Name
+`GetDefaultDomainName` (real), `SetDefaultDomainName` (No-op).
 
-### Slots 119-121: Roadshow Data API (STUBS)
-`ObtainRoadshowData` (ENOSYS), `ReleaseRoadshowData` (no-op), `ChangeRoadshowData` (ENOSYS).
+### Slots 119-121: Roadshow Data API
+`ObtainRoadshowData` (ENOSYS), `ReleaseRoadshowData` (No-op), `ChangeRoadshowData` (ENOSYS).
 
-### Slot 122: RemoveInterface (STUB)
+### Slot 122: RemoveInterface
 `RemoveInterface` (returns ENOSYS).
 
-### Slots 123-124: Thread-Safe Resolver (STUBS)
+### Slots 123-124: Thread-Safe Resolver
 `gethostbyname_r` (ENOSYS), `gethostbyaddr_r` (ENOSYS).
 
 ### Slots 125-127: Reserved (3 Null entries)
 
-### Slots 128-134: IP Filter User-Space API (STUBS)
+### Slots 128-134: IP Filter User-Space API
 `ipf_open`, `ipf_close`, `ipf_read`, `ipf_write`, `ipf_ioctl`, `ipf_set_notify_mask`, `ipf_set_interrupt_mask` -- all ENOSYS.
 
-### Slots 135-138: Name Resolution (IMPLEMENTED)
+### Slots 135-138: Name Resolution
 `freeaddrinfo` (real), `getaddrinfo` (real), `gai_strerror` (real), `getnameinfo` (real).
 
 ---
 
 ## Detailed Status
 
-### BPF (Berkeley Packet Filter) -- IMPLEMENTED
+### BPF (Berkeley Packet Filter)
 Full kernel BPF engine with RX/TX hook points and Roadshow API layer.
 
 - [x] `bpf_open()` -- allocates & initializes BPF descriptor
@@ -94,7 +93,7 @@ Full kernel BPF engine with RX/TX hook points and Roadshow API layer.
 
 ---
 
-### Route Management -- IMPLEMENTED
+### Route Management
 Full TagItem-based route API with BSD 4.4 routing socket support.
 
 - [x] `AddRouteTagList()` -- parses tags, calls `rtrequest(RTM_ADD, ...)`
@@ -110,19 +109,19 @@ Full TagItem-based route API with BSD 4.4 routing socket support.
 
 ---
 
-### Interface Management -- PARTIALLY IMPLEMENTED
+### Interface Management
 Most are stubs; `QueryInterfaceTagList` and `RemoveInterface` entry points exist.
 
-- [ ] `AddInterfaceTagList()` -- **STUB** (returns -1, ENOSYS)
-- [ ] `ConfigureInterfaceTagList()` -- **STUB** (returns -1, ENOSYS)
-- [x] `QueryInterfaceTagList()` -- **IMPLEMENTED** (full implementation in `amiga_netstat.c`)
-- [ ] `ObtainInterfaceList()` -- **STUB** (returns NULL)
-- [ ] `ReleaseInterfaceList()` -- **STUB**
-- [ ] `BeginInterfaceConfig()` -- **STUB**
-- [ ] `AbortInterfaceConfig()` -- **STUB**
-- [ ] `CreateAddrAllocMessageA()` -- **STUB** (returns 0)
-- [ ] `DeleteAddrAllocMessage()` -- **STUB**
-- [ ] `RemoveInterface()` -- **STUB** (entry point present, returns ENOSYS)
+- [ ] `AddInterfaceTagList()` -- Stub (returns -1, ENOSYS)
+- [ ] `ConfigureInterfaceTagList()` -- Stub (returns -1, ENOSYS)
+- [x] `QueryInterfaceTagList()` -- Implemented (full implementation in `amiga_netstat.c`)
+- [ ] `ObtainInterfaceList()` -- Stub (returns NULL)
+- [ ] `ReleaseInterfaceList()` -- Stub
+- [ ] `BeginInterfaceConfig()` -- Stub
+- [ ] `AbortInterfaceConfig()` -- Stub
+- [ ] `CreateAddrAllocMessageA()` -- Stub (returns 0)
+- [ ] `DeleteAddrAllocMessage()` -- Stub
+- [ ] `RemoveInterface()` -- Stub (entry point present, returns ENOSYS)
 
 **Work remaining:**
 - [ ] Dynamic SANA-II device open/close and interface lifecycle management
@@ -132,12 +131,12 @@ Most are stubs; `QueryInterfaceTagList` and `RemoveInterface` entry points exist
 
 ---
 
-### Network Monitoring -- NOT IMPLEMENTED
+### Network Monitoring
 All are stubs.
 
-- [ ] `AddNetMonitorHookTagList()` -- **STUB** (returns -1, ENOSYS)
-- [ ] `RemoveNetMonitorHook()` -- **STUB**
-- [ ] `GetNetworkStatistics()` -- **STUB** (returns -1, ENOSYS)
+- [ ] `AddNetMonitorHookTagList()` -- Stub (returns -1, ENOSYS)
+- [ ] `RemoveNetMonitorHook()` -- Stub
+- [ ] `GetNetworkStatistics()` -- Stub (returns -1, ENOSYS)
 
 **Work required:**
 - [ ] Stats wrapper over existing `if_data` counters (low effort)
@@ -145,17 +144,17 @@ All are stubs.
 
 ---
 
-### DNS Server Management -- IMPLEMENTED
+### DNS Server Management
 Runtime add/remove/list and default domain name API are all present.
 
-- [x] `AddDomainNameServer()` -- **IMPLEMENTED** (parses address, adds to DynDB.dyn_NameServers)
-- [x] `RemoveDomainNameServer()` -- **IMPLEMENTED** (finds and removes from list)
-- [x] `ObtainDomainNameServerList()` -- **IMPLEMENTED** (returns populated list from static + dynamic entries)
-- [x] `ReleaseDomainNameServerList()` -- **IMPLEMENTED** (walks list, frees all nodes)
-- [x] `GetDefaultDomainName()` -- **IMPLEMENTED** (reads first domain from NDB->ndb_Domains)
-- [ ] `SetDefaultDomainName()` -- **NO-OP** (entry point present, but does nothing -- would need domain list rebuild)
+- [x] `AddDomainNameServer()` -- Implemented (parses address, adds to DynDB.dyn_NameServers)
+- [x] `RemoveDomainNameServer()` -- Implemented (finds and removes from list)
+- [x] `ObtainDomainNameServerList()` -- Implemented (returns populated list from static + dynamic entries)
+- [x] `ReleaseDomainNameServerList()` -- Implemented (walks list, frees all nodes)
+- [x] `GetDefaultDomainName()` -- Implemented (reads first domain from NDB->ndb_Domains)
+- [ ] `SetDefaultDomainName()` -- No-op (entry point present, but does nothing -- would need domain list rebuild)
 
-### Network Database Enumeration -- IMPLEMENTED
+### Network Database Enumeration
 All nine enumeration functions are fully implemented in `api/amiga_ndbent.c`. Each triplet follows the same pattern: acquire semaphore, iterate the NDB linked list, release semaphore.
 
 **Network entries (slots 90-92):**
@@ -175,7 +174,7 @@ All nine enumeration functions are fully implemented in `api/amiga_ndbent.c`. Ea
 
 ---
 
-### Address Conversion & Classification -- IMPLEMENTED (Slots 99-103)
+### Address Conversion & Classification (Slots 99-103)
 All have entry points and delegate to internal kernel functions.
 
 - [x] `inet_aton()` -- delegates to `__inet_aton` (in `amiga_libcalls.c`)
@@ -186,7 +185,7 @@ All have entry points and delegate to internal kernel functions.
 
 ---
 
-### Mbuf Access API -- IMPLEMENTED (Slots 104-114)
+### Mbuf Access API (Slots 104-114)
 All 11 mbuf functions delegate to kernel `m_*` equivalents with simplified Roadshow calling conventions (no wait/type parameters).
 
 - [x] `mbuf_copym()` -- `m_copym(buffer, offset, length, M_DONTWAIT)`
@@ -203,40 +202,40 @@ All 11 mbuf functions delegate to kernel `m_*` equivalents with simplified Roads
 
 ---
 
-### Server Socket & Roadshow Data APIs -- STUBS (Slots 115-116, 119-121)
+### Server Socket & Roadshow Data APIs (Slots 115-116, 119-121)
 Entry points exist but return error/no-op.
 
-- [ ] `ProcessIsServer()` -- **STUB** (always returns FALSE)
-- [ ] `ObtainServerSocket()` -- **STUB** (returns -1, ENOSYS)
-- [ ] `ObtainRoadshowData()` -- **STUB** (returns NULL, ENOSYS)
-- [ ] `ReleaseRoadshowData()` -- **NO-OP** (accepts call, does nothing)
-- [ ] `ChangeRoadshowData()` -- **STUB** (returns 0, ENOSYS)
+- [ ] `ProcessIsServer()` -- Stub (always returns FALSE)
+- [ ] `ObtainServerSocket()` -- Stub (returns -1, ENOSYS)
+- [ ] `ObtainRoadshowData()` -- Stub (returns NULL, ENOSYS)
+- [ ] `ReleaseRoadshowData()` -- No-op (accepts call, does nothing)
+- [ ] `ChangeRoadshowData()` -- Stub (returns 0, ENOSYS)
 
 ---
 
-### Thread-Safe Resolver -- STUBS (Slots 123-124)
+### Thread-Safe Resolver (Slots 123-124)
 
-- [ ] `gethostbyname_r()` -- **STUB** (returns NULL, ENOSYS)
-- [ ] `gethostbyaddr_r()` -- **STUB** (returns NULL, ENOSYS)
+- [ ] `gethostbyname_r()` -- Stub (returns NULL, ENOSYS)
+- [ ] `gethostbyaddr_r()` -- Stub (returns NULL, ENOSYS)
 
 ---
 
-### IP Filter User-Space API -- STUBS (Slots 128-134)
+### IP Filter User-Space API (Slots 128-134)
 The IPF API is intentionally undocumented per Roadshow spec ("subject to change, intentionally not documented or otherwise supported by public source code"). All 7 functions return ENOSYS.
 
 Note: The kernel-side packet filter framework (`net/pfil.c`, `net/ipfilter.c`) is fully implemented and accessible via `MiamiPFAddHook`/`MiamiPFRemoveHook`. The IPF user-space API stubs are a separate access path that has not been implemented.
 
-- [ ] `ipf_open()` -- **STUB**
-- [ ] `ipf_close()` -- **STUB**
-- [ ] `ipf_read()` -- **STUB**
-- [ ] `ipf_write()` -- **STUB**
-- [ ] `ipf_ioctl()` -- **STUB**
-- [ ] `ipf_set_notify_mask()` -- **STUB**
-- [ ] `ipf_set_interrupt_mask()` -- **STUB**
+- [ ] `ipf_open()` -- Stub
+- [ ] `ipf_close()` -- Stub
+- [ ] `ipf_read()` -- Stub
+- [ ] `ipf_write()` -- Stub
+- [ ] `ipf_ioctl()` -- Stub
+- [ ] `ipf_set_notify_mask()` -- Stub
+- [ ] `ipf_set_interrupt_mask()` -- Stub
 
 ---
 
-### Name Resolution (getaddrinfo family) -- IMPLEMENTED (Slots 135-138)
+### Name Resolution (getaddrinfo family) (Slots 135-138)
 Full implementations with IPv4/IPv6 support, independent of Miami equivalents.
 
 - [x] `freeaddrinfo()` -- walks addrinfo chain, frees all nodes
@@ -258,22 +257,22 @@ Full implementations with IPv4/IPv6 support, independent of Miami equivalents.
 
 ---
 
-## What Changed Since the Original Wiki Page
+## Change history
 
 | Item | Status Change |
 |------|---------------|
-| BPF (all 8 API functions + kernel engine) | NOT IMPLEMENTED -> IMPLEMENTED |
-| Route management (all 5 API functions) | NOT IMPLEMENTED -> IMPLEMENTED |
-| PF_ROUTE routing socket + RTM messages | NOT IMPLEMENTED -> IMPLEMENTED |
-| DNS server management (all 6 functions) | NOT IMPLEMENTED -> IMPLEMENTED (5 real + 1 no-op) |
-| `QueryInterfaceTagList()` | NOT IMPLEMENTED -> IMPLEMENTED |
-| Packet filter framework (pfil + ipfilter) | (not listed) -> IMPLEMENTED |
-| Missing spec functions (5 functions) | NOT PRESENT -> ENTRY POINTS ADDED (stubs) |
-| `RemoveInterface()` | NOT PRESENT -> ENTRY POINT ADDED (stub) |
+| BPF (all 8 API functions + kernel engine) | Not implemented -> Implemented |
+| Route management (all 5 API functions) | Not implemented -> Implemented |
+| PF_ROUTE routing socket + RTM messages | Not implemented -> Implemented |
+| DNS server management (all 6 functions) | Not implemented -> Implemented (5 real + 1 No-op) |
+| `QueryInterfaceTagList()` | Not implemented -> Implemented |
+| Packet filter framework (pfil + ipfilter) | (not listed) -> Implemented |
+| Missing spec functions (5 functions) | NOT PRESENT -> ENTRY POINTS ADDED (Stub) |
+| `RemoveInterface()` | NOT PRESENT -> ENTRY POINT ADDED (Stub) |
 | Roadshow slots 100-138 (39 entries) | NOT PRESENT -> ALL POPULATED |
-| inet_ntop/inet_pton (Roadshow slots) | NOT PRESENT -> IMPLEMENTED |
-| In_LocalAddr / In_CanForward | NOT PRESENT -> IMPLEMENTED |
-| mbuf_* access API (11 functions) | NOT PRESENT -> IMPLEMENTED |
-| getaddrinfo/getnameinfo family | NOT PRESENT -> IMPLEMENTED |
-| GetDefaultDomainName | NOT PRESENT -> IMPLEMENTED |
-| Network database enumeration (9 functions) | STUBS -> IMPLEMENTED (setnetent/endnetent/getnetent, setprotoent/endprotoent/getprotoent, setservent/endservent/getservent) |
+| inet_ntop/inet_pton (Roadshow slots) | NOT PRESENT -> Implemented |
+| In_LocalAddr / In_CanForward | NOT PRESENT -> Implemented |
+| mbuf_* access API (11 functions) | NOT PRESENT -> Implemented |
+| getaddrinfo/getnameinfo family | NOT PRESENT -> Implemented |
+| GetDefaultDomainName | NOT PRESENT -> Implemented |
+| Network database enumeration (9 functions) | Stub -> Implemented (setnetent/endnetent/getnetent, setprotoent/endprotoent/getprotoent, setservent/endservent/getservent) |
