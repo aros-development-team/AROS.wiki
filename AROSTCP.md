@@ -19,7 +19,7 @@ Last updated against codebase: July 2026.
 | ICMP | Complete | `netinet/ip_icmp.c` |
 | ICMPv6 | Complete (incl. PMTUD, RFC 8201) | `netinet6/icmp6.c` (676 lines) |
 | IGMP | IGMPv2 host (RFC 2236) | `netinet/igmp.c` (398 lines) |
-| MLD | MLDv1 (RFC 2710) + MLDv2 (RFC 3810), host | `netinet6/mld6.c` (551 lines) |
+| MLD | MLDv1 (RFC 2710) + MLDv2 (RFC 3810), host | `netinet6/mld6.c` (589 lines) |
 | Raw IP (v4+v6) | Complete | `netinet/raw_ip.c` |
 | ARP | Complete | `net/sana2arp.c` |
 
@@ -147,7 +147,8 @@ routing (mrouted). Built under `-DENABLE_MULTICAST`.
 - [x] `IPV6_MULTICAST_HOPS` -- sets `im6o->im6o_multicast_hlim` (validated 0-255 or -1)
 - [x] `IPV6_MULTICAST_LOOP` -- sets `im6o->im6o_multicast_loop`
 - [x] `IPV6_V6ONLY` -- sets `inp->in6p_v6only`
-- [x] `IPV6_RECVPKTINFO` -- sets/clears `IN6P_PKTINFO` flag
+- [x] `IPV6_RECVPKTINFO` -- sets/clears `IN6P_PKTINFO`; destination address + receiving interface
+  index delivered as an `IPV6_PKTINFO` ancillary `cmsg` on UDP/IPv6 receive (RFC 3542)
 - [x] `IPV6_TCLASS` -- sets `inp->in6p_tclass`
 - [x] `IPV6_UNICAST_HOPS` -- sets `inp->in6p_hops`
 - [x] `IPV6_HOPLIMIT` -- sets/clears `IN6P_HOPLIMIT`; received hop limit delivered as an ancillary
@@ -167,13 +168,14 @@ Full multicast stack with MLD protocol support.
 
 - [x] Per-socket IPv6 group membership list (`struct ip6_moptions`, max 20 groups)
 - [x] Per-interface multicast group table (`struct in6_multi` linked list, `in6_multihead`)
-- [x] MLD (Multicast Listener Discovery) -- MLDv1 (RFC 2710) + MLDv2 (RFC 3810), host role (`netinet6/mld6.c`, 551 lines)
+- [x] MLD (Multicast Listener Discovery) -- MLDv1 (RFC 2710) + MLDv2 (RFC 3810), host role (`netinet6/mld6.c`, 589 lines)
   - [x] Query/Report/Done message handling
   - [x] Per-group state machine (IDLE/LAZY/SLEEPING/AWAKENING)
   - [x] Report timer with random delay
   - [x] Report suppression on hearing other reports
   - [x] Unsolicited reports on join, Done on leave
   - [x] ff02::1 (all-nodes) exemption per RFC 2710 Section 6
+  - [x] Router Alert Hop-by-Hop Options header on all reports/done (RFC 2711)
   - [x] MLDv2: query recognised by length, floating-point Max Response Code decoded, answered with
     a type-143 Report (single MODE_IS_EXCLUDE record, no sources) to ff02::16; MLDv1 queriers still
     receive MLDv1 Reports (RFC 3810 Â§8 backward compatibility)
@@ -334,8 +336,8 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | `nd6.c` | Neighbor cache, NUD, ND option parsing (1007 lines) |
 | `nd6_nbr.c` | NS/NA processing, DAD (750 lines) |
 | `nd6_rtr.c` | RS/RA processing, SLAAC, prefix management (906 lines) |
-| `mld6.c` | MLDv1 + MLDv2 multicast listener discovery, host role (551 lines) |
-| `udp6_usrreq.c` | UDP over IPv6; `IPV6_HOPLIMIT` ancillary delivery (`udp6_saveopt`) |
+| `mld6.c` | MLDv1 + MLDv2 multicast listener discovery, host role; Router Alert HBH (589 lines) |
+| `udp6_usrreq.c` | UDP over IPv6; `IPV6_HOPLIMIT` / `IPV6_PKTINFO` ancillary delivery (`udp6_saveopt`) |
 
 ### net/ (Generic Network Layer)
 
@@ -363,6 +365,5 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 
 ## Core Stack Remaining Backlog
 
-1. [ ] Deliver `IPV6_PKTINFO` as ancillary data on UDP/IPv6 receive (`IPV6_HOPLIMIT` is done; `udp6_input` has the hook)
-2. [ ] Prepend a Hop-by-Hop Router Alert option to MLDv1/MLDv2 reports (IGMP already carries one)
-3. [ ] IGMP/MLD querier (router) role and multicast routing (mrouted) -- host membership only today
+1. [ ] IGMP/MLD querier (router) role and multicast routing (mrouted) -- host membership only today
+2. [ ] IPv6 jumbo-frame output fragmentation (each fragment is bounded by the ~2 KB mbuf cluster)
