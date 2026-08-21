@@ -61,7 +61,9 @@ Key implementation points:
 | Feature | Status | Key Files |
 |---------|--------|-----------|
 | SANA-II device integration | Complete | `net/if_sana.c`, `sana2config.c` (see note below) |
+| Jumbo frames (MTU up to 9000) | Complete | `net/if_sana.c` (MTU from `S2_DEVICEQUERY`), `kern/uipc_mbuf.c` (`mb_autosize`) |
 | Loopback interface | Complete | `net/if_loop.c` |
+| 6in4 (SIT) tunnel | Complete | `net/if_stf.c` -- IPv6-in-IPv4, protocol 41 (see below) |
 | Interface management | Complete | `net/if.c` |
 | Routing table (radix tree) | Complete | `net/route.c` (611 lines), `net/radix.c` (710 lines) |
 | PF_ROUTE routing socket | Complete | `net/rtsock.c` (886 lines) |
@@ -70,6 +72,30 @@ Key implementation points:
 | IP Filter / firewall | Complete | `net/ipfilter.c` (566 lines, rule engine, NAT support) |
 
 **SANA-II Request Allocation:** By default, `sana2config.c` allocates 16 I/O requests per interface (the original AmiTCP value). On non-m68k architectures, `SANA2_LARGEREQALLOCS` is automatically defined, enabling larger request pools for higher throughput.
+
+**Jumbo frames:** the interface MTU is taken from the driver's `S2_DEVICEQUERY` rather than assumed to be 1500, so a jumbo-capable SANA-II driver is used at its advertised size (tested to 9000 with the hosted `tap` and the `e1000` driver). `mb_autosize` grows the mbuf cluster cap in proportion to the MTU (grow-only, bounded by free memory), IPv6 output fragmentation chains cluster-sized pieces via `m_copy` instead of being limited to a single cluster, and oversize sends are rejected with `S2ERR_MTU_EXCEEDED`. Transmit is decoupled from the send path -- `sana_output` queues the packet on `if_snd` and `sana_start` feeds the write-request pool as requests complete -- so a burst of sends cannot exhaust the request or cluster pool and wedge the interface.
+
+### 6in4 (SIT) Tunnel -- IPv6 over IPv4
+
+`net/if_stf.c` implements a `gif`/`stf`-style **deviceless** pseudo-interface that carries IPv6 over
+an IPv4 link by RFC 4213 encapsulation (IPv6-in-IPv4, IP protocol 41) -- e.g. a Hurricane Electric
+6in4 tunnel. It reuses the existing IPv4 stack for the outer transport (routing, ARP, source
+selection) instead of binding a SANA-II device.
+
+- **Output:** `stf_output()` prepends an IPv4 header (`ip_p = 41`, tunnel endpoints, TTL) to the IPv6
+  datagram from `ip6_output` and calls `ip_output()`. The outer source is the configured local
+  endpoint, or auto-selected from the egress interface when omitted (correct behind NAT / DHCP). A
+  re-entrancy guard prevents a routing loop back into the tunnel.
+- **Input:** a protocol-41 entry in `inetsw[]` (`netinet/in_proto.c`) dispatches inbound proto-41
+  packets to `stf_input()`, which matches the tunnel by its remote endpoint (NAT-tolerant), strips
+  the outer header, and enqueues the inner datagram on `ip6intrq` (`NETISR_IPV6`).
+- **Addressing:** the tunnel address and peer are configured over `SIOCAIFADDR_IN6`; `in6.c` honours
+  the point-to-point destination so `in6_ifinit()` installs the peer host route, and `addifent()`
+  adds the `::/0` default via the peer.
+- **Configuration:** a single interfaces-DB line, e.g.
+  `sit0 TUNNEL TDST=<remote-v4> TTL=255 IP6=<local-v6> PREFIXLEN=64 GW6=<peer-v6> UP`
+  (`TSRC` optional). The `TUNNEL` keyword makes `DEVICE` optional and creates the pseudo-interface
+  instead of opening a device.
 
 ---
 
@@ -106,6 +132,8 @@ The core bsdsocket.library function table provides 50 slots for standard AmiTCP 
 | 25 | `ObtainSocket` | 50 | `GetSocketEvents` |
 
 **Implementation files:** `api/amiga_libcalls.c` (address conversion), `api/gethostnamadr.c` (name resolution) with `api/dns_cache.c` (TTL-aware DNS response cache), `api/getxbyy.c` (service/protocol/network lookups), `kern/uipc_socket.c` + `uipc_socket2.c` (socket core).
+
+**`fd.library` integration:** `api/amiga_fdhooks.c` registers socket `read`/`write`/`close`/`dup` hooks with `fd.library` (owner `FD_OWNER_BSDSOCKET`), so a `posixc` program can use a socket descriptor through the generic file API without opening `bsdsocket.library` directly. A blocking operation runs on the **calling task's own** `SocketBase` (created on demand if the task has none), never the socket owner's: each base carries one sleeper's worth of `tsleep`/`wakeup` state, so letting two waiting tasks share a base would double-link it on the sleep queue and corrupt it.
 
 ### SO_REUSEPORT vs SO_REUSEADDR Semantics
 BSD-standard behavior is implemented in `netinet/in_pcb.c`:
@@ -280,7 +308,7 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | `uipc_socket.c` | Socket creation/management core logic |
 | `uipc_socket2.c` | Socket additional operations & queuing |
 | `uipc_domain.c` | Protocol domain/family registration |
-| `uipc_mbuf.c` | Memory buffer (mbuf) allocation & manipulation |
+| `uipc_mbuf.c` | Memory buffer (mbuf) allocation & manipulation; `mb_autosize` scales the cluster cap for jumbo MTUs |
 | `kern_malloc.c` | Kernel memory allocator |
 | `kern_subr.c` | Kernel subroutines (sleep, wakeup, etc.) |
 | `kern_synch.c` | Amiga-specific synchronization primitives |
@@ -325,7 +353,7 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | File | Description |
 |------|-------------|
 | `ip6_input.c` | IPv6 packet reception & routing; RFC 8200 extension-header conformance (782 lines) |
-| `ip6_output.c` | IPv6 packet transmission, multicast output, RFC 8201 PMTU honouring (305 lines) |
+| `ip6_output.c` | IPv6 packet transmission, multicast output, RFC 8201 PMTU honouring, `m_copy`-chained fragmentation (jumbo-safe) (305 lines) |
 | `in6.c` | IPv6 address management, ioctls, multicast (788 lines) |
 | `in6_pcb.c` | IPv6 PCB bind/connect/lookup (223 lines) |
 | `in6_proto.c` | IPv6 protocol switch, `ip6_ctloutput` (incl. `IPV6_HOPLIMIT`) (541 lines) |
@@ -344,7 +372,8 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | File | Description |
 |------|-------------|
 | `if.c` | Network interface management |
-| `if_sana.c` | SANA-II device driver integration |
+| `if_sana.c` | SANA-II device driver integration; MTU from `S2_DEVICEQUERY` (jumbo up to 9000), decoupled `if_snd`/`sana_start` transmit |
+| `if_stf.c` | 6in4 (SIT) IPv6-in-IPv4 tunnel pseudo-interface (protocol 41) |
 | `if_loop.c` | Loopback interface |
 | `route.c` | Routing table management (611 lines) |
 | `rtsock.c` | PF_ROUTE routing socket (886 lines) |
@@ -366,4 +395,3 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 ## Core Stack Remaining Backlog
 
 1. [ ] IGMP/MLD querier (router) role and multicast routing (mrouted) -- host membership only today
-2. [ ] IPv6 jumbo-frame output fragmentation (each fragment is bounded by the ~2 KB mbuf cluster)
