@@ -65,6 +65,8 @@ Key implementation points:
 | Loopback interface | Complete | `net/if_loop.c` |
 | 6in4 (SIT) tunnel | Complete | `net/if_stf.c` -- IPv6-in-IPv4, protocol 41 (see below) |
 | Interface management | Complete | `net/if.c` |
+| Resilient bring-up (`DEFER` / retry) | Complete | a device that fails to open no longer shuts the stack down -- `DEFER` retries in the background, else a retry/skip/shutdown requester |
+| Wireless link tracking | Complete | `net/if_sana.c` -- requests `S2EVENT_DISCONNECT` and drops the old network's addresses/routes on link loss; `sana_unrun` aborts the parked `S2_ONEVENT` so a co-opener can't hang shutdown |
 | Routing table (radix tree) | Complete | `net/route.c` (611 lines), `net/radix.c` (710 lines) |
 | PF_ROUTE routing socket | Complete | `net/rtsock.c` (886 lines) |
 | BPF (packet capture/filter) | Complete | `net/bpf.c` (493 lines), `net/bpf_filter.c` (401 lines) |
@@ -140,6 +142,8 @@ BSD-standard behavior is implemented in `netinet/in_pcb.c`:
 - Multicast addresses: `SO_REUSEADDR` is treated as `SO_REUSEPORT` (allows full duplication)
 - Unicast addresses: `SO_REUSEPORT` required on **both** sockets for shared binds
 - This matches FreeBSD/macOS semantics; differs from Linux where `SO_REUSEADDR` alone enables UDP port sharing
+
+**`SO_BINDTODEVICE`:** a UDP socket can be pinned to a named interface, so a limited broadcast (`255.255.255.255`) or a reply leaves a chosen link even on a multi-homed host with no default route (`netinet/udp_usrreq.c`, `in_pcb.c`).
 
 ---
 
@@ -226,6 +230,7 @@ IPv6 address management ioctls are handled in `in6_control()`:
 |---------|-----|---------|
 | Path MTU Discovery | RFC 8201 | ICMPv6 Packet Too Big records the reported next-hop MTU on the destination route (`icmp6_update_pmtu` in `netinet6/icmp6.c`, clamped to `IPV6_MMTU`, lowered only); `ip6_output.c` sizes datagrams to the discovered PMTU so packets are not black-holed |
 | Extension-header conformance | RFC 8200 | Hop-by-Hop / Destination Options TLVs are walked with Pad1/PadN recognition and unknown-option handling by the two high-order type bits (skip / discard / discard + ICMPv6 Parameter Problem, the last suppressed for multicast destinations); the Routing header is processed by Segments Left (skipped when 0, else Parameter Problem on the type field) -- `netinet6/ip6_input.c` |
+| Scoped link-local / multicast output | RFC 4007 | link-local (`fe80::/64`) and multicast egress follow the link the caller names -- a destination `sin6_scope_id`, an `IPV6_PKTINFO` interface index, or the link the source address lives on -- instead of a single shared `fe80::/64` route, so sends leave the right link on a multi-homed host; `HOST` database entries may also carry an IPv6 address -- `netinet6/ip6_output.c`, `udp6_usrreq.c` |
 
 ---
 
@@ -233,8 +238,9 @@ IPv6 address management ioctls are handled in `in6_control()`:
 
 | Feature | Status | Key Files |
 |---------|--------|-----------|
-| DHCPv4 client | Complete | `kern/amiga_dhcp.c` (external dhclient launcher) |
+| DHCPv4 client (per-interface) | Complete | `kern/amiga_dhcp.c` -- one bound `dhclient` socket per interface, so a second link (e.g. Bluetooth PAN beside ethernet) also gets an address; default route / DNS / search domain follow the first bound interface, not whichever lease arrived last |
 | DHCPv6 client | Complete | `kern/amiga_dhcp.c` (conditional on `INET6 && DHCP6`) |
+| WirelessManager (WPA supplicant) | Complete | started `NOGUI` (driven by the WiFi preferences program); lease released on link loss (see Interface Layer) |
 | Network database | Complete | `kern/amiga_netdb.c` |
 | ARexx interface | Complete | `kern/amiga_rexx.c` |
 | GUI configuration | Complete | `kern/amiga_gui.c` |
@@ -328,7 +334,7 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 | File | Description |
 |------|-------------|
 | `in_proto.c` | IPv4 protocol family/domain initialization (incl. `IPPROTO_IGMP` protosw) |
-| `ip_input.c` | IPv4 packet reception & routing |
+| `ip_input.c` | IPv4 packet reception, routing, and fragment reassembly (off-header `ipqent` chaining, 64-bit-safe) |
 | `ip_output.c` | IPv4 packet transmission & fragmentation; multicast options (`ip_setmoptions`) |
 | `igmp.c` | IGMPv2 host membership (RFC 2236): reports, query response, leave, timers |
 | `ip_icmp.c` | ICMP (ping, error messages; token-bucket error rate limiting) |
@@ -395,3 +401,19 @@ The `ip` utility (`v1.0`) provides a Linux iproute2-inspired command-line interf
 ## Core Stack Remaining Backlog
 
 1. [ ] IGMP/MLD querier (router) role and multicast routing (mrouted) -- host membership only today
+
+---
+
+## Change history
+
+Milestones since the stack was adopted into AROS, newest first:
+
+| Date | Change |
+|------|--------|
+| 2026-10 | IPv4 fragment reassembly no longer overlays list pointers on the IP header (`struct ipasfrag`); fragments are chained through separate `ipqent` nodes, fixing a 64-bit crash where one received fragment (e.g. an over-MTU ping) could stop the stack -- a remote one-packet DoS. |
+| 2026-10 | DHCP serves several interfaces at once (one bound `dhclient` socket each); an interface whose device fails to open is retried (`DEFER`) or offered a requester instead of shutting the stack down; `SO_BINDTODEVICE` for UDP; IPv6 link-local / multicast output and `HOST` entries made per-link scope aware. |
+| 2026-09 | Wireless link tracking: `S2EVENT_DISCONNECT` drops the old network's addresses/routes and releases the lease; WirelessManager started `NOGUI`, driven by the WiFi preferences program. |
+| 2026-08 | mbuf pool starts even under low/fragmented memory (initial request halved to a floor); jumbo frames (MTU to 9000) with `mb_autosize` and `m_copy`-chained IPv6 fragmentation; runtime MTU via `SIOCSIFMTU`; decoupled SANA-II transmit; deeper UDP/IP input queues. |
+| 2026-08 | 6in4 (SIT) IPv6-in-IPv4 tunnel pseudo-interface; IPv4-mapped addresses for dual-stack sockets; IPv6 sockets kept apart from IPv4; resolver exposed. |
+| 2026-08 | IPv6 RA on-link route no longer passes a NULL gateway (had crashed the stack on any network with a modern router); `IoctlSocket` command canonicalised at the K&R boundary (fixed `FIONBIO` and other `_IOW` ioctls). |
+| 2026-07/08 | IGMPv2 host membership and IPv6 conformance (MLD Router Alert, `IPV6_PKTINFO`, extension-header handling, PMTU); security hardening (SYN cache + cookies, ICMP error rate limiting, input bounds validation); ARM NEON / x86_64 SSE2 checksums; `fd.library` descriptor sharing for `read()`/`write()` on sockets. |
