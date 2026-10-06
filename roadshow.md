@@ -276,3 +276,22 @@ Full implementations with IPv4/IPv6 support, independent of Miami equivalents.
 | getaddrinfo/getnameinfo family | NOT PRESENT -> Implemented |
 | GetDefaultDomainName | NOT PRESENT -> Implemented |
 | Network database enumeration (9 functions) | Stub -> Implemented (setnetent/endnetent/getnetent, setprotoent/endprotoent/getprotoent, setservent/endservent/getservent) |
+
+---
+
+## Stack context (2026-08 â†’ 2026-10)
+
+The Roadshow slot inventory above is unchanged by recent work, but the stack behind it advanced. See
+the [core stack](arostcp.md) page for detail:
+
+- **IPv4 fragment reassembly** rewritten to chain fragments through `ipqent` nodes instead of
+  overlaying pointers on the IP header, fixing a 64-bit crash where one received fragment was a
+  remote one-packet denial of service.
+- **Per-interface DHCP** (one bound socket per link) and **resilient interface bring-up** (`DEFER` /
+  retry rather than shutting the stack down when a device fails to open).
+- **`SO_BINDTODEVICE`** for UDP; **IPv6 link-local / multicast output** made per-link scope aware
+  (`sin6_scope_id` / `IPV6_PKTINFO`).
+- **Wireless link tracking** (`S2EVENT_DISCONNECT` releases the lease and tears down the old
+  network's routes).
+- **Jumbo frames / runtime MTU** (`SIOCSIFMTU`, `mb_autosize`) and an mbuf pool that starts even
+  under low/fragmented memory.
