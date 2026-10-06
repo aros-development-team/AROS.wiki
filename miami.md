@@ -146,8 +146,8 @@ Slots 4, 8, 27-32, 34, 37, 57 are Null entries (reserved or unused gaps).
 
 | Category | Count | Details |
 |----------|-------|---------|
-| Implemented | 42 | Full working code |
-| Stubs | 5 | `MiamiSysCtl`, `MiamiGetHardwareLen`, `MiamiOpenSSL`, `MiamiSetSocksConn`, `sockatmark` |
+| Implemented | 45 | Full working code (incl. `MiamiSysCtl`, `MiamiGetHardwareLen`, `sockatmark`) |
+| Stubs | 2 | `MiamiOpenSSL`, `MiamiSetSocksConn` |
 | No-ops | 1 | `MiamiCloseSSL` (no SSL to close; not a bug) |
 | Reserved/Null slots | 12 | Unused gaps in function table |
 | Total user slots | 60 | Slots 0-59 in Miami_UserFuncTable |
@@ -178,19 +178,30 @@ Both implementations use the same internal functions (`__inet_ntop`, `__inet_pto
 
 ## Miami Remaining Backlog
 
-1. [ ] Implement `MiamiSysCtl()` (system control interface)
-2. [ ] Implement `MiamiGetHardwareLen()` (return interface hardware address length)
-3. [ ] Implement `sockatmark()` (check socket at out-of-band mark)
-4. [ ] Consider `MiamiSetSocksConn()` (SOCKS proxy -- low priority, rarely used)
+1. [x] ~~Implement `MiamiSysCtl()`~~ -- done: BSD `sysctl()` over the `net.inet.{ip,tcp,udp}` MIB (`kern/kern_sysctl.c`, built under `ENABLE_SYSCTL`). The 7th argument (`len`, D2) is ignored pending verification against the Miami SDK autodoc.
+2. [x] ~~Implement `MiamiGetHardwareLen()`~~ -- done: returns `if_addrlen` (6) for ethernet (`IFT_ETHER`) and Wi-Fi (`IFT_IEEE80211`) interfaces, else 0.
+3. [x] ~~Implement `sockatmark()`~~ -- done: POSIX.1g, returns the `SS_RCVATMARK` state (1/0, or -1/`EBADF`).
+4. [ ] Implement `MiamiSetSocksConn()` (SOCKS proxy -- phase 1: store the server address; phase 2: redirect connect() through it)
 5. [ ] Consider SSL shim library for `MiamiOpenSSL()` / `MiamiCloseSSL()` (would need external SSL implementation)
 
 ---
 
 ## Change history
 
-The Miami compatibility surface (user slots 0-59) is unchanged by recent work -- the stubs listed
-above (`MiamiSysCtl`, `MiamiGetHardwareLen`, `sockatmark`, SSL/SOCKS) remain the only gaps. The stack
-behind it advanced over 2026-08 â†’ 2026-10; see the [core stack](arostcp.md) page:
+**2026-10:** three former stubs implemented, leaving only `MiamiOpenSSL`/`MiamiCloseSSL` (SSL) and
+`MiamiSetSocksConn` (SOCKS):
+
+- `MiamiSysCtl()` -- BSD `sysctl()` over the `net.inet.{ip,tcp,udp}` MIB. A small 4.4BSD net-sysctl
+  framework (`kern/kern_sysctl.c`: `sysctl_int`/`sysctl_rdint`/`sysctl_rdstruct`, `net_sysctl`,
+  `ip_sysctl`) was added and the dormant `tcp_sysctl`/`udp_sysctl` terminals enabled via
+  `ENABLE_SYSCTL`; `<sys/sysctl.h>` defines the MIB. Not a general kernel MIB (no `CTL_KERN`/`CTL_HW`,
+  no `PF_ROUTE` dump). The 7th argument (`len`) is ignored pending SDK-autodoc verification.
+- `MiamiGetHardwareLen()` -- returns the hardware address length (6) for ethernet (`IFT_ETHER`) and
+  Wi-Fi (`IFT_IEEE80211`) links, 0 otherwise.
+- `sockatmark()` -- POSIX.1g out-of-band mark test (`SS_RCVATMARK`).
+
+The stack behind the compatibility surface also advanced over 2026-08 â†’ 2026-10; see the
+[core stack](arostcp.md) page:
 
 - 64-bit **IPv4 fragment reassembly** crash fixed (`ipqent` chaining, off the IP header).
 - **Per-interface DHCP** and **resilient interface bring-up** (`DEFER` / retry); **`SO_BINDTODEVICE`**
