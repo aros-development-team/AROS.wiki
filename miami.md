@@ -183,3 +183,17 @@ Both implementations use the same internal functions (`__inet_ntop`, `__inet_pto
 3. [ ] Implement `sockatmark()` (check socket at out-of-band mark)
 4. [ ] Consider `MiamiSetSocksConn()` (SOCKS proxy -- low priority, rarely used)
 5. [ ] Consider SSL shim library for `MiamiOpenSSL()` / `MiamiCloseSSL()` (would need external SSL implementation)
+
+---
+
+## Change history
+
+The Miami compatibility surface (user slots 0-59) is unchanged by recent work -- the stubs listed
+above (`MiamiSysCtl`, `MiamiGetHardwareLen`, `sockatmark`, SSL/SOCKS) remain the only gaps. The stack
+behind it advanced over 2026-08 â†’ 2026-10; see the [core stack](arostcp.md) page:
+
+- 64-bit **IPv4 fragment reassembly** crash fixed (`ipqent` chaining, off the IP header).
+- **Per-interface DHCP** and **resilient interface bring-up** (`DEFER` / retry); **`SO_BINDTODEVICE`**
+  for UDP; per-link-scoped IPv6 link-local / multicast output.
+- **Wireless link tracking** (lease released on `S2EVENT_DISCONNECT`).
+- **Jumbo frames / runtime MTU** and a low-memory-tolerant mbuf pool.
