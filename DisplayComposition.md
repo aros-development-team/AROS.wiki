@@ -1,6 +1,6 @@
 # Display Composition Implementation Plan
 
-**Status:** draft for review Â· **Scope:** AROS graphics subsystem, screen and window composition Â· **Trees:** `rom/hidds/gfx`, `rom/graphics`, `rom/hyperlayers`, `rom/intuition`, `workbench/devs/monitors/Compositor`, display drivers
+**Status:** draft for review | **Scope:** AROS graphics subsystem, screen and window composition | **Trees:** `rom/hidds/gfx`, `rom/graphics`, `rom/hyperlayers`, `rom/intuition`, `workbench/devs/monitors/Compositor`, display drivers
 
 This page defines the final architecture for composition in AROS, the classes and interfaces that implement it, who owns each object and decision, and the phased work to get there from the current tree. It merges the screen-level composition proposal with the composited-layers (window-level) design, which share one compositor.
 
@@ -21,25 +21,27 @@ This page defines the final architecture for composition in AROS, the classes an
 ### 2.1 Levels and ownership
 
 ```
-                     Intuition                        policy: which screens and windows exist,
-                     â”œâ”€ screens  â”€â”€â–¶ ViewPorts        their order, position, opacity, flags
-                     â””â”€ windows  â”€â”€â–¶ Layers
-                           â”‚
-          layers.library   â”‚  geometry: visible/occluding shapes, composited-layer surfaces
-                           â–¼
-                     graphics.library                 glue: builds HIDD_ViewPortData chains per
-                           â”‚                          display, carries CompositeRequests, owns
-                           â”‚                          framebuffer bookkeeping
-                           â–¼
-   â”Œâ”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€ Hidd_Display (one per output) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”
-   â”‚  owns: DMEnum, Compositor, framebuffer, cursor, planes                               â”‚
-   â”‚                                                                                     â”‚
-   â”‚   Hidd_Compositor (policy)            Planes (mechanism, part of Hidd_Display)       â”‚
-   â”‚   base = hybrid plane/blit            GetPlaneInfo / CommitPlanes / WaitLatch        â”‚
-   â”‚   driver may subclass                 base = one primary plane (== Show)            â”‚
-   â””â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”˜
-                           â”‚
-                     Hidd_Gfx (driver)                blits: CopyBox, CopyBoxMasked, CopyBoxAlpha
+    Intuition                              policy: which screens and windows exist,
+      |-- screens --> ViewPorts            their order, position, opacity, flags
+      '-- windows --> Layers
+            |
+    layers.library                         geometry: visible/occluding shapes,
+            |                              composited-layer surfaces
+            v
+    graphics.library                       glue: builds HIDD_ViewPortData chains per
+            |                              display, carries CompositeRequests, owns
+            |                              framebuffer bookkeeping
+            v
+   +------------------ Hidd_Display (one per output) ---------------------------------+
+   |  owns: DMEnum, Compositor, framebuffer, cursor, planes                           |
+   |                                                                                  |
+   |   Hidd_Compositor (policy)          Planes (mechanism, part of Hidd_Display)     |
+   |   base = hybrid plane/blit          GetPlaneInfo / CommitPlanes / WaitLatch      |
+   |   driver may subclass               base = one primary plane (== Show)           |
+   +----------------------------------------------------------------------------------+
+            |
+            v
+    Hidd_Gfx (driver)                      blits: CopyBox, CopyBoxMasked, CopyBoxAlpha
 ```
 
 | Object / decision | Owner | Created by | Lifetime |
@@ -47,14 +49,14 @@ This page defines the final architecture for composition in AROS, the classes an
 | `Hidd_Display` object | driver (`Hidd_Gfx` subclass) | driver `New` | driver |
 | `Hidd_DMEnum` | Display | `Display::New` | Display |
 | `Hidd_Compositor` object | **Display** | `Display::New` (driver class via `aHidd_Display_CompositorClass`, else base class) | Display |
-| Framebuffer bitmap | Display (attribute), created by graphics.library today â†’ moves to Display | `Display::New` when `FrameBufferType != None` | Display |
+| Framebuffer bitmap | Display (attribute), created by graphics.library today -> moves to Display | `Display::New` when `FrameBufferType != None` | Display |
 | Plane set and constraints | Display (driver subclass) | static per hardware | Display |
-| Composition policy (which request goes to which plane, what is blitted, mode policy) | Compositor | â€“ | â€“ |
-| Screen stack, screen offsets, composition flags per screen | Intuition | `OpenScreen`, `ScreenPosition`, `RethinkDisplay` | â€“ |
+| Composition policy (which request goes to which plane, what is blitted, mode policy) | Compositor | - | - |
+| Screen stack, screen offsets, composition flags per screen | Intuition | `OpenScreen`, `ScreenPosition`, `RethinkDisplay` | - |
 | Window stack, layer shapes, composited-layer surfaces | layers.library | `CreateLayerTagList` | layer |
 | Per-display `HIDD_ViewPortData` chain and its `CompositeRequest`s | graphics.library | `MakeVPort`/`MrgCop`, layer notifications | ViewPort / layer |
-| Damage propagation | base `Hidd_BitMap` â†’ its Display's compositor | `UpdateRect` | â€“ |
-| Software cursor | Display | â€“ | â€“ |
+| Damage propagation | base `Hidd_BitMap` -> its Display's compositor | `UpdateRect` | - |
+| Software cursor | Display | - | - |
 
 Rules that follow:
 
@@ -103,7 +105,7 @@ The screen itself is implicitly a request (`Bitmap`, `DxOffset/DyOffset`, `CompF
 ### 2.3 Composition pipeline
 
 1. **Collect.** `graphics.library` builds the per-display `HIDD_ViewPortData` chain (`MrgCop`) and attaches each screen's overlay list by reference (owned by the screen's `Layer_Info`).
-2. **Submit.** `LoadView` â†’ `HIDD_Display_ShowViewPorts(chain)`. Position changes â†’ `HIDD_Display_ViewPortPositionChange`. Overlay structure changes â†’ `HIDD_Display_OverlayStackChanged`. Content changes â†’ `HIDD_BM_UpdateRect` on the bitmap, which the base BitMap class forwards to its Display's compositor.
+2. **Submit.** `LoadView` -> `HIDD_Display_ShowViewPorts(chain)`. Position changes -> `HIDD_Display_ViewPortPositionChange`. Overlay structure changes -> `HIDD_Display_OverlayStackChanged`. Content changes -> `HIDD_BM_UpdateRect` on the bitmap, which the base BitMap class forwards to its Display's compositor.
 3. **Decide.** The compositor flattens requests, walks front to back, and for each request picks the highest free plane whose `HIDD_PlaneInfo` constraints it satisfies (format, scale range, alignment, z range, alpha mode, memory). Requests that get no plane are rendered by blit into the *composed bitmap*, which occupies the lowest plane. Passthrough is the degenerate case: one opaque request, one primary plane.
 4. **Commit.** `HIDD_Display_CommitPlanes(states, count, flags)` applies all plane changes atomically at the next vblank. Blitted regions are updated by damage before the commit.
 5. **Report.** The compositor publishes the committed state through `aHidd_Compositor_*` attributes so the Display can answer `DisplayToBMCoords`/`BMToDisplayCoords` and `COMPF_SCALE` generically.
@@ -129,7 +131,7 @@ Owner of composition for one output.
 | `aHidd_Display_PlaneCount` | `..G` | **New** | number of scan-out planes; base = 1 |
 | `aHidd_Display_VBlankCount` | `..G` | **New** | frame counter, 0 if unknown |
 | `aHidd_Display_FrameBuffer` | `.SG` | existing | unchanged |
-| `aHidd_Display_DMEnumerator`, `GfxHidd`, `SpriteTypes`, `DPMSLevel`, `ConnectorType/ID`, â€¦ | | existing | unchanged |
+| `aHidd_Display_DMEnumerator`, `GfxHidd`, `SpriteTypes`, `DPMSLevel`, `ConnectorType/ID`, ... | | existing | unchanged |
 
 **Methods**
 
@@ -180,7 +182,7 @@ struct HIDD_PlaneState
 
 The policy object. Base class is the hybrid plane/blit compositor; it is the current software compositor with its intuition.library dependency removed and plane assignment added. Drivers may subclass to override policy (e.g. amigavideo's copper-list stacking).
 
-**Interface:** new IID `hidd.gfx.compositor2` (the old string is left to die with the private copies; see Â§4 WP0).
+**Interface:** new IID `hidd.gfx.compositor2` (the old string is left to die with the private copies; see section 4 WP0).
 
 **Attributes**
 
@@ -251,7 +253,7 @@ struct IntLayer {
 | ClipRect contract for composited layers | **New** | exactly one hidden ClipRect covering `bounds`, `BitMap = surface` |
 | `occludeshape` in the seven Z-walks | **New** | translucent layers do not occlude |
 | Presenter notifications | **New** | `GfxBase->gb_LayerOverlayChanged(layer)` at end of Create/Delete/MoveSize/MoveToFront/Behind/ChangeVisibility/ChangeShape for composited layers, replacing `_BackupPartsOfLayer`/`_ShowPartsOfLayer` pixel shuffling |
-| Fallback | **New** | surface allocation failure or display without compositor â†’ SMART |
+| Fallback | **New** | surface allocation failure or display without compositor -> SMART |
 
 ### 3.6 graphics.library (`rom/graphics`)
 
@@ -273,8 +275,8 @@ struct IntLayer {
 | Item | Change |
 |---|---|
 | `OpenScreen` | writes `SA_CompositingFlags`/`SA_AlphaPreCompositingHook` to the ViewPort via `VideoControl`; `SpecialFlags` widened to `ULONG` so `COMPF_SAME` and future bits fit |
-| `OpenWindow` | `WA_Opaqueness` (AmigaOS 4 name), `WA_AlphaSurface` â†’ `LA_Opacity`, `LA_AlphaSurface`, `LA_Composited`; composited windows report smart-refresh semantics for `IDCMP_REFRESHWINDOW` |
-| Hit testing | `WhichLayer` â†’ `IsLayerHitable` policy for alpha-surface windows |
+| `OpenWindow` | `WA_Opaqueness` (AmigaOS 4 name), `WA_AlphaSurface` -> `LA_Opacity`, `LA_AlphaSurface`, `LA_Composited`; composited windows report smart-refresh semantics for `IDCMP_REFRESHWINDOW` |
+| Hit testing | `WhichLayer` -> `IsLayerHitable` policy for alpha-surface windows |
 | `SA_CompositingLayers`, `SA_OpacitySupport`, `SA_SourceAlphaSupport` | report real values from the display's compositor capabilities |
 | Monitor class | `DisplayToBMCoords`/`BMToDisplayCoords` stay as the single coordinate path (PR 1639 `COMPF_SCALE` handling unchanged) |
 | Appearance prefs | capability mask gains `SCALE`; absent prefs variable = composition **off** |
@@ -284,8 +286,8 @@ struct IntLayer {
 | Driver | Final shape |
 |---|---|
 | **All** | `Hidd_Display` subclass describes planes (default: none, base one-plane). `ShowViewPorts` overrides removed once the compositor is in place. |
-| **vcgfx** (Pi, HVS) | planes: primary (XRGB/RGB565, unity or upscale), overlay (32bpp, upscale, fixed/per-pixel alpha on HVS5+), cursor. `CommitPlanes` â†’ display-list author (`hvs_build_list`) + `DISPLIST` repoint; `WaitLatch` â†’ `vc4_hvs_latch_wait`. Private `aHidd_VideoCoreGfxBitMap_Overlay` retired; vc4gallium requests a plane through the public API. |
-| **vmwaresvga / amdgpu / nouveau** (DRM) | planes from `drmModeGetPlaneResources`; `CommitPlanes` â†’ `DRM_IOCTL_MODE_ATOMIC` (already routed in `arosdrm.c`). nouveau's private compositor deleted. |
+| **vcgfx** (Pi, HVS) | planes: primary (XRGB/RGB565, unity or upscale), overlay (32bpp, upscale, fixed/per-pixel alpha on HVS5+), cursor. `CommitPlanes` -> display-list author (`hvs_build_list`) + `DISPLIST` repoint; `WaitLatch` -> `vc4_hvs_latch_wait`. Private `aHidd_VideoCoreGfxBitMap_Overlay` retired; vc4gallium requests a plane through the public API. |
+| **vmwaresvga / amdgpu / nouveau** (DRM) | planes from `drmModeGetPlaneResources`; `CommitPlanes` -> `DRM_IOCTL_MODE_ATOMIC` (already routed in `arosdrm.c`). nouveau's private compositor deleted. |
 | **IntelGMA** | planes: one per pipe + cursor; private compositor retired onto the base hybrid (flip when one request, blit otherwise). |
 | **amigavideo** | `Hidd_Compositor` subclass keeps the copper-list stacking; planes report `PIF_VSPLIT_ONLY | PIF_FULL_WIDTH_ONLY`. Class made non-public. |
 | **Hosted SDL/X11** | optional plane emulation with host textures for API validation. |
@@ -295,37 +297,37 @@ struct IntLayer {
 
 ## 4. Work packages
 
-Status key: âœ… done Â· ðŸ”§ in progress Â· â¬œ to do. Each package should leave both `pc-x86_64` and `linux-x86_64` building and the desktop smoke test passing.
+Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x86_64` and `linux-x86_64` building and the desktop smoke test passing.
 
-### WP0 â€” Prerequisites and hygiene
+### WP0 - Prerequisites and hygiene
 
 | # | Task | Status |
 |---|---|---|
-| 0.1 | `Hidd_Gfx::CopyBoxAlpha` with correct destination alpha; `PutAlphaImage` destination-alpha fix | âœ… |
-| 0.2 | Software compositor blends via `CopyBoxAlpha`; ARGB custom screen bitmaps stamped in `BitMapEnable` | âœ… |
-| 0.3 | nouveau composes through the system compositor (`NOUVEAU_PRIVATE_COMPOSITOR 0`); verified on hardware | âœ… |
-| 0.4 | OOP metaclass dispatch bounds-checks method IDs | âœ… |
-| 0.5 | layers: ClipRect content offsets, shared views, `LAYERS_BACKING_SURFACE` | âœ… |
-| 0.6 | Intuition `COMPF_SCALE` / `SF_ScaledCoords` coordinate conversion (PR 1639) | âœ… |
-| 0.7 | New compositor IID; delete nouveau's private compositor source; make IntelGMA and amigavideo compositor classes non-public | â¬œ |
-| 0.8 | `compositor_startup.c`: test for the system class identity, not any class of that name (m68k double-start bug) | â¬œ |
-| 0.9 | Remove dead `mid_CompositorSetCursor*`; drop or implement `DisplayRectChanged` | â¬œ |
-| 0.10 | `IntScreen.SpecialFlags` â†’ `ULONG`; prefs: `SCALE` in mask, absent variable = off | â¬œ |
-| 0.11 | Fix the layers defects listed in the study Â§5 that touch this path (`SA_BackFill` never reaching the root layer, `BeginRefresh` `EndUpdate` on failure, `CollectPixelsLayer` slips) | â¬œ |
+| 0.1 | `Hidd_Gfx::CopyBoxAlpha` with correct destination alpha; `PutAlphaImage` destination-alpha fix | DONE |
+| 0.2 | Software compositor blends via `CopyBoxAlpha`; ARGB custom screen bitmaps stamped in `BitMapEnable` | DONE |
+| 0.3 | nouveau composes through the system compositor (`NOUVEAU_PRIVATE_COMPOSITOR 0`); verified on hardware | DONE |
+| 0.4 | OOP metaclass dispatch bounds-checks method IDs | DONE |
+| 0.5 | layers: ClipRect content offsets, shared views, `LAYERS_BACKING_SURFACE` | DONE |
+| 0.6 | Intuition `COMPF_SCALE` / `SF_ScaledCoords` coordinate conversion (PR 1639) | DONE |
+| 0.7 | New compositor IID; delete nouveau's private compositor source; make IntelGMA and amigavideo compositor classes non-public | TODO |
+| 0.8 | `compositor_startup.c`: test for the system class identity, not any class of that name (m68k double-start bug) | TODO |
+| 0.9 | Remove dead `mid_CompositorSetCursor*`; drop or implement `DisplayRectChanged` | TODO |
+| 0.10 | `IntScreen.SpecialFlags` -> `ULONG`; prefs: `SCALE` in mask, absent variable = off | TODO |
+| 0.11 | Fix the layers defects listed in the study section 5 that touch this path (`SA_BackFill` never reaching the root layer, `BeginRefresh` `EndUpdate` on failure, `CollectPixelsLayer` slips) | TODO |
 
-### WP1 â€” Display owns the compositor (behaviour neutral)
+### WP1 - Display owns the compositor (behaviour neutral)
 
 | # | Task |
 |---|---|
 | 1.1 | `Display::New` attaches a compositor (`aHidd_Display_CompositorClass` / base class); `aHidd_Display_Compositor` read-only |
-| 1.2 | Base `ShowViewPorts` routes to the compositor; passthrough â†’ `Show` |
+| 1.2 | Base `ShowViewPorts` routes to the compositor; passthrough -> `Show` |
 | 1.3 | `HIDD_Display_ViewPortPositionChange`; `ScrollVPort` uses it |
 | 1.4 | Base `BitMap::UpdateRect` forwards damage to the Display's compositor; `update_bitmap()` reduced |
 | 1.5 | Remove `graphics_compositor.c/.h`, `DF_SoftComposit`, `compositor_Install/Setup`; `AddDisplayDriverA` compositor magic removed; `Devs/Monitors/Compositor` reduced to prefs shim or deleted |
 | 1.6 | `getdisplayinfodata.c` reads capabilities/state from the display's compositor |
 | **Acceptance** | identical behaviour on VESA, VMware SVGA, nouveau, hosted X11/SDL; `alphascreen` and `wpaaglobal` pass; screen drag works |
 
-### WP2 â€” Compositor into gfx.hidd, no Intuition dependency
+### WP2 - Compositor into gfx.hidd, no Intuition dependency
 
 | # | Task |
 |---|---|
@@ -334,11 +336,11 @@ Status key: âœ… done Â· ðŸ”§ in progress Â· â¬œ to do. Each pack
 | 2.3 | `aHidd_Compositor_ModePolicy` (`FollowTop` only at this stage) |
 | **Acceptance** | compositor builds in ROM for pc-x86_64; no `intuition.library` reference in `gfx.hidd` |
 
-### WP3 â€” Composited layers (window level)
+### WP3 - Composited layers (window level)
 
 | # | Task |
 |---|---|
-| 3.1 | Opaque composited layers: `LAYERCOMPOSITED`, single-ClipRect contract, graphics offset formula, `LA_Composited`; `gb_LayerOverlayChanged` â†’ `HIDD_Display_OverlayStackChanged`; overlay nodes in the compositor drawn like alpha screens (opaque fast path: `CopyBox` + subtract from base redraw) |
+| 3.1 | Opaque composited layers: `LAYERCOMPOSITED`, single-ClipRect contract, graphics offset formula, `LA_Composited`; `gb_LayerOverlayChanged` -> `HIDD_Display_OverlayStackChanged`; overlay nodes in the compositor drawn like alpha screens (opaque fast path: `CopyBox` + subtract from base redraw) |
 | 3.2 | Test: `CreateUpfrontLayerTagList` composited layer on a screen, render, move, reorder. Criterion: `MoveLayer` performs zero `BltBitMap` in hyperlayers |
 | 3.3 | Occlusion split (`occludeshape`), `LA_Opacity`, `LA_AlphaSurface` (ARGB32 surface, opaque pen rendering), `IsLayerHitable` |
 | 3.4 | Intuition tags `WA_Opaqueness`, `WA_AlphaSurface`; `SA_OpacitySupport` etc.; refresh semantics |
@@ -346,7 +348,7 @@ Status key: âœ… done Â· ðŸ”§ in progress Â· â¬œ to do. Each pack
 | 3.6 | `BltBitMapAlpha()` public API |
 | **Acceptance** | translucent window over a repainting window renders correctly; moving it generates no damage below; VESA, VMware, nouveau |
 
-### WP4 â€” Plane API and hybrid compositor
+### WP4 - Plane API and hybrid compositor
 
 | # | Task |
 |---|---|
@@ -355,9 +357,9 @@ Status key: âœ… done Â· ðŸ”§ in progress Â· â¬œ to do. Each pack
 | 4.3 | `ModePolicy = Native`; generic `DisplayToBMCoords`/`BMToDisplayCoords` from plane state; compositor sets `COMPF_SCALE` |
 | 4.4 | Cursor plane preference in `SetCursor*` |
 | 4.5 | Hosted SDL plane emulation (textures) for validation |
-| **Acceptance** | with the SDL emulation: two screens â†’ two planes, third screen blitted; drag at native mode with scaling; existing tests unchanged on one-plane drivers |
+| **Acceptance** | with the SDL emulation: two screens -> two planes, third screen blitted; drag at native mode with scaling; existing tests unchanged on one-plane drivers |
 
-### WP5 â€” Driver bring-up
+### WP5 - Driver bring-up
 
 | # | Driver | Task |
 |---|---|---|
@@ -374,12 +376,12 @@ Status key: âœ… done Â· ðŸ”§ in progress Â· â¬œ to do. Each pack
 
 | Test | Covers | Status |
 |---|---|---|
-| `Tests/graphics/alphascreen` | alpha screen composition, pixel-exact | âœ… exists |
-| `Tests/graphics/wpaaglobal` | `WritePixelArrayAlpha` global alpha | âœ… exists |
-| `Tests/benchmarks/graphics/layerops`, `Tests/layers/newlayer` | layers behaviour and performance | âœ… exist |
-| composited layer test (WP3.2) | surface rendering, zero-blit moves | â¬œ |
-| plane assignment test (WP4) | requestâ†’plane mapping, fallback to blit, atomic commit | â¬œ |
-| coordinate test | `COMPF_SCALE` pointer/drag/bounds on a scaled display | â¬œ |
+| `Tests/graphics/alphascreen` | alpha screen composition, pixel-exact | DONE exists |
+| `Tests/graphics/wpaaglobal` | `WritePixelArrayAlpha` global alpha | DONE exists |
+| `Tests/benchmarks/graphics/layerops`, `Tests/layers/newlayer` | layers behaviour and performance | DONE exist |
+| composited layer test (WP3.2) | surface rendering, zero-blit moves | TODO |
+| plane assignment test (WP4) | request->plane mapping, fallback to blit, atomic commit | TODO |
+| coordinate test | `COMPF_SCALE` pointer/drag/bounds on a scaled display | TODO |
 
 Targets: VESA (QEMU), VMware SVGA (QEMU/VirtualBox), hosted X11/SDL, nouveau and amdgpu hardware, Raspberry Pi 3/4/5, UAE for amigavideo.
 
@@ -399,7 +401,7 @@ Targets: VESA (QEMU), VMware SVGA (QEMU/VirtualBox), hosted X11/SDL, nouveau and
 
 ## 7. Contributing
 
-Work that is open and self-contained: WP0.7â€“0.11, WP3.1/3.2 (composited layer contract in layers and graphics), WP3.5 (memory budget), WP4.5 (SDL plane emulation), WP5.2 (vmwaresvga planes).
+Work that is open and self-contained: WP0.7-0.11, WP3.1/3.2 (composited layer contract in layers and graphics), WP3.5 (memory budget), WP4.5 (SDL plane emulation), WP5.2 (vmwaresvga planes).
 
 Rules for contributions in this area:
 
