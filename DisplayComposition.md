@@ -67,6 +67,8 @@ Rules that follow:
 
 ### 2.2 Data model: one composition request
 
+Terminology: a **surface** is the bitmap of a composited layer (a window) presented inside its screen. An **overlay** is only ever a hardware plane type (`vHidd_Plane_Overlay`), never a window; the two words are not interchangeable anywhere in this plan.
+
 A single request structure describes anything the compositor places on a display, whether a whole screen bitmap or a composited layer surface:
 
 ```c
@@ -96,16 +98,16 @@ struct HIDD_ViewPortData              /* existing, extended */
     /* new */
     ULONG                         CompFlags;      /* COMPF_* for this screen, from Intuition */
     struct Hook                  *PreAlphaHook;   /* SA_AlphaPreCompositingHook */
-    struct HIDD_CompositeRequest *Overlays;       /* composited layers of this screen */
+    struct HIDD_CompositeRequest *Surfaces;       /* composited layer surfaces of this screen */
 };
 ```
 
-The screen itself is implicitly a request (`Bitmap`, `DxOffset/DyOffset`, `CompFlags`); overlays are explicit requests relative to the screen. The compositor flattens both into one Z-ordered list per display.
+The screen itself is implicitly a request (`Bitmap`, `DxOffset/DyOffset`, `CompFlags`); surfaces (composited layers) are explicit requests relative to the screen. The compositor flattens both into one Z-ordered list per display.
 
 ### 2.3 Composition pipeline
 
-1. **Collect.** `graphics.library` builds the per-display `HIDD_ViewPortData` chain (`MrgCop`) and attaches each screen's overlay list by reference (owned by the screen's `Layer_Info`).
-2. **Submit.** `LoadView` -> `HIDD_Display_ShowViewPorts(chain)`. Position changes -> `HIDD_Display_ViewPortPositionChange`. Overlay structure changes -> `HIDD_Display_OverlayStackChanged`. Content changes -> `HIDD_BM_UpdateRect` on the bitmap, which the base BitMap class forwards to its Display's compositor.
+1. **Collect.** `graphics.library` builds the per-display `HIDD_ViewPortData` chain (`MrgCop`) and attaches each screen's surface list by reference (owned by the screen's `Layer_Info`).
+2. **Submit.** `LoadView` -> `HIDD_Display_ShowViewPorts(chain)`. Position changes -> `HIDD_Display_ViewPortPositionChange`. Surface structure changes -> `HIDD_Display_SurfaceStackChanged`. Content changes -> `HIDD_BM_UpdateRect` on the bitmap, which the base BitMap class forwards to its Display's compositor.
 3. **Decide.** The compositor flattens requests, walks front to back, and for each request picks the highest free plane whose `HIDD_PlaneInfo` constraints it satisfies (format, scale range, alignment, z range, alpha mode, memory). Requests that get no plane are rendered by blit into the *composed bitmap*, which occupies the lowest plane. Passthrough is the degenerate case: one opaque request, one primary plane.
 4. **Commit.** `HIDD_Display_CommitPlanes(states, count, flags)` applies all plane changes atomically at the next vblank. Blitted regions are updated by damage before the commit.
 5. **Report.** The compositor publishes the committed state through `aHidd_Compositor_*` attributes so the Display can answer `DisplayToBMCoords`/`BMToDisplayCoords` and `COMPF_SCALE` generically.
@@ -139,7 +141,7 @@ Owner of composition for one output.
 |---|---|---|
 | `ShowViewPorts(data)` | existing, semantics change | hands the chain to the compositor; **never returns FALSE** |
 | `ViewPortPositionChange(vpd, SIPTR *x, SIPTR *y)` | **New** | compositor validates and applies; returns TRUE if composing |
-| `OverlayStackChanged(vpd)` | **New** | compositor re-flattens that screen's overlays |
+| `SurfaceStackChanged(vpd)` | **New** | compositor re-flattens that screen's surfaces |
 | `GetPlaneInfo(ULONG idx, struct HIDD_PlaneInfo *, ULONG len)` | **New** | one primary plane: any displayable format, unity scale, opaque only |
 | `CommitPlanes(struct HIDD_PlaneState *, ULONG count, ULONG flags)` | **New** | one plane: equivalent to `Show(state[0].BitMap)` |
 | `WaitLatch()` | **New** | returns immediately |
@@ -149,7 +151,7 @@ Owner of composition for one output.
 | `SetCursorShape/Pos/Visible` | existing | prefer a `Cursor` plane when present, else software cursor |
 | `MakeViewPort`, `InitViewPorts`, `DeinitViewPort` | existing | unchanged (copper-list style hooks) |
 
-**Removed:** cached `mid_CompositorSetCursor*` fields in `HIDDDisplayData`.
+**Removed:** the cached `mid_CompositorSetCursorShape/Visible/Pos` fields in `HIDDDisplayData` (`gfx_display.h`). They date from the 2026 split design, in which the Display was to delegate the software mouse pointer to its compositor and `Display::Set` cached the compositor's three cursor method IDs for the hot path. That delegation was never implemented: the merged tree renders the software cursor inside the Display class itself (the `cursor_*` functions in `gfx_displayclass.c`), the compositor interface has no cursor methods, and nothing reads the fields. The final architecture keeps the cursor a Display responsibility, backed by a `Cursor` plane where the hardware offers one, so the compositor will not own it later either. The fields are dead by design, not merely unused.
 
 ```c
 struct HIDD_PlaneInfo
@@ -182,7 +184,7 @@ struct HIDD_PlaneState
 
 The policy object. Base class is the hybrid plane/blit compositor; it is the current software compositor with its intuition.library dependency removed and plane assignment added. Drivers may subclass to override policy (e.g. amigavideo's copper-list stacking).
 
-**Interface:** new IID `hidd.gfx.compositor2` (the old string is left to die with the private copies; see section 4 WP0).
+**Interface:** `hidd.gfx.compositor` (`IID_Hidd_Compositor`) is kept. The single definition is the system header; the driver-private copies of the interface in nouveau, IntelGMA and amigavideo, which carry an older and incompatible method table under the same string, are removed or rebased onto this definition (WP0.7), so one IID means one method table.
 
 **Attributes**
 
@@ -201,13 +203,17 @@ The policy object. Base class is the hybrid plane/blit compositor; it is the cur
 | Method | Role |
 |---|---|
 | `StackChanged(struct HIDD_ViewPortData *, BOOL *active)` | new chain; flatten, assign planes, redraw, commit |
-| `OverlayStackChanged(struct HIDD_ViewPortData *)` | overlays of one screen changed |
+| `SurfaceStackChanged(struct HIDD_ViewPortData *)` | surfaces of one screen changed |
 | `PositionChange(OOP_Object *bm, SIPTR *x, SIPTR *y)` | validate/apply a screen offset |
 | `RectChanged(OOP_Object *bm, x, y, w, h)` | damage on a bitmap; no-op for plane-scanned bitmaps |
 | `BitMapValidate(struct BitMap *)`, `BitMapEnable(struct BitMap *)` | custom screen bitmaps (existing) |
 | `DisplayChanged()` | display bounds/mode changed (replaces the never-implemented `DisplayRectChanged`) |
 
-**Removed:** `aHidd_Compositor_DisplayID` and `FrameBuffer` as init tags (taken from the Display); `GetAttr(SA_CompositingFlags, screen)`; `OpenLibrary("intuition.library")`.
+**Removed, and why:**
+
+* `aHidd_Compositor_DisplayID` and `aHidd_Compositor_FrameBuffer` as init tags. Today graphics.library passes these because it creates the compositor and is the only party that knows the display's ID base and framebuffer object (`compositor_Setup`, `graphics_compositor.c`). Once the Display creates its own compositor (section 3.1), both values are the Display's own state: the framebuffer is `aHidd_Display_FrameBuffer`, and the ID base is needed only to allocate the composed bitmap with a valid DisplayID, which the compositor can request from its Display. Keeping them as tags would leave two sources of truth for values the Display already owns.
+* `GetAttr(SA_CompositingFlags, screen)` and `GetAttr(SA_AlphaPreCompositingHook, screen)` in `StackChanged`. The compositor currently finds the Intuition `Screen` behind each bitmap and asks it for the per-screen flags and hook. That is an upward dependency from a HIDD onto Intuition, it only works for bitmaps that belong to a screen, and it is why the compositor has to open intuition.library at all. In the final model those values arrive as data in `HIDD_ViewPortData.CompFlags` and `PreAlphaHook`, filled by graphics.library from the ViewPort (section 3.6), so any client that builds a View gets the same behaviour whether or not Intuition is involved.
+* `OpenLibrary("intuition.library")`. With the two queries above gone, the compositor has no remaining use for Intuition. Dropping the open removes the only upward link from `gfx.hidd` to Intuition, which is required for the class to live in ROM alongside graphics.library and to initialise before Intuition does (gfx.hidd resident priority 66 against Intuition's 15).
 
 ### 3.3 `Hidd_BitMap` (`rom/hidds/gfx/gfx_bitmapclass.c`)
 
@@ -239,7 +245,7 @@ struct IntLayer {
     WORD            surfw, surfh;
     struct Region  *occludeshape;    /* New: what this layer hides from layers behind */
     UBYTE           opacity;         /* New */
-    struct HIDD_CompositeRequest request;  /* New: this layer's entry in the screen's overlay list */
+    struct HIDD_CompositeRequest request;  /* New: this layer's entry in the screen's surface list */
 };
 ```
 
@@ -252,7 +258,7 @@ struct IntLayer {
 | `IsLayerHitable(layer, x, y)` LVO | **New** (after `CollectPixelsLayer`, MorphOS position) | alpha-aware hit test |
 | ClipRect contract for composited layers | **New** | exactly one hidden ClipRect covering `bounds`, `BitMap = surface` |
 | `occludeshape` in the seven Z-walks | **New** | translucent layers do not occlude |
-| Presenter notifications | **New** | `GfxBase->gb_LayerOverlayChanged(layer)` at end of Create/Delete/MoveSize/MoveToFront/Behind/ChangeVisibility/ChangeShape for composited layers, replacing `_BackupPartsOfLayer`/`_ShowPartsOfLayer` pixel shuffling |
+| Presenter notifications | **New** | `GfxBase->gb_LayerSurfaceChanged(layer)` at end of Create/Delete/MoveSize/MoveToFront/Behind/ChangeVisibility/ChangeShape for composited layers, replacing `_BackupPartsOfLayer`/`_ShowPartsOfLayer` pixel shuffling |
 | Fallback | **New** | surface allocation failure or display without compositor -> SMART |
 
 ### 3.6 graphics.library (`rom/graphics`)
@@ -265,7 +271,7 @@ struct IntLayer {
 | `graphics_compositor.c/.h`, `DF_SoftComposit`, `compositorClass`, `display_compositor` | **Removed** | ownership moves to Display |
 | `getdisplayinfodata.c` `DimensionInfo.reserved[0]` | change | capabilities/state from `aHidd_Compositor_Capabilities/State` of the display's compositor, always |
 | `VideoControl()` | **New tags** | `VTAG_COMPFLAGS_SET/GET`, `VTAG_PREALPHAHOOK_SET/GET` stored in `ViewPortExtra`, copied into `HIDD_ViewPortData` by `MrgCop` |
-| `gb_LayerOverlayChanged` | **New** private entry | builds/updates the layer's `HIDD_CompositeRequest` and calls `HIDD_Display_OverlayStackChanged` |
+| `gb_LayerSurfaceChanged` | **New** private entry | builds/updates the layer's `HIDD_CompositeRequest` and calls `HIDD_Display_SurfaceStackChanged` |
 | `do_render_with_gc`, `do_pixel_func`, `MoveRaster`, `BltRastPortBitMap` | change | layer-relative offset formula when `LAYERCOMPOSITED` |
 | `BltBitMapAlpha()` | **New** public LVO | application access to `CopyBoxAlpha` |
 | `MakeVPort` | unchanged | |
@@ -309,7 +315,7 @@ Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x8
 | 0.4 | OOP metaclass dispatch bounds-checks method IDs | DONE |
 | 0.5 | layers: ClipRect content offsets, shared views, `LAYERS_BACKING_SURFACE` | DONE |
 | 0.6 | Intuition `COMPF_SCALE` / `SF_ScaledCoords` coordinate conversion (PR 1639) | DONE |
-| 0.7 | New compositor IID; delete nouveau's private compositor source; make IntelGMA and amigavideo compositor classes non-public | TODO |
+| 0.7 | Delete nouveau's private compositor source; rebase the IntelGMA and amigavideo compositor classes onto the system interface definition and make them non-public, so `hidd.gfx.compositor` has exactly one method table | TODO |
 | 0.8 | `compositor_startup.c`: test for the system class identity, not any class of that name (m68k double-start bug) | TODO |
 | 0.9 | Remove dead `mid_CompositorSetCursor*`; drop or implement `DisplayRectChanged` | TODO |
 | 0.10 | `IntScreen.SpecialFlags` -> `ULONG`; prefs: `SCALE` in mask, absent variable = off | TODO |
@@ -331,7 +337,7 @@ Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x8
 
 | # | Task |
 |---|---|
-| 2.1 | Move `compositor_class.c`/`displaymode.c` to `rom/hidds/gfx/gfx_compositorclass.c`, genmodule class in `gfx.conf`, new IID |
+| 2.1 | Move `compositor_class.c`/`displaymode.c` to `rom/hidds/gfx/gfx_compositorclass.c`, genmodule class in `gfx.conf` |
 | 2.2 | `VideoControl` tags for composition flags and pre-alpha hook; `MrgCop` fills `HIDD_ViewPortData.CompFlags/PreAlphaHook`; compositor reads them instead of `GetAttr(SA_*)`; drop `intuition.library` |
 | 2.3 | `aHidd_Compositor_ModePolicy` (`FollowTop` only at this stage) |
 | **Acceptance** | compositor builds in ROM for pc-x86_64; no `intuition.library` reference in `gfx.hidd` |
@@ -340,7 +346,7 @@ Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x8
 
 | # | Task |
 |---|---|
-| 3.1 | Opaque composited layers: `LAYERCOMPOSITED`, single-ClipRect contract, graphics offset formula, `LA_Composited`; `gb_LayerOverlayChanged` -> `HIDD_Display_OverlayStackChanged`; overlay nodes in the compositor drawn like alpha screens (opaque fast path: `CopyBox` + subtract from base redraw) |
+| 3.1 | Opaque composited layers: `LAYERCOMPOSITED`, single-ClipRect contract, graphics offset formula, `LA_Composited`; `gb_LayerSurfaceChanged` -> `HIDD_Display_SurfaceStackChanged`; surface nodes in the compositor drawn like alpha screens (opaque fast path: `CopyBox` + subtract from base redraw) |
 | 3.2 | Test: `CreateUpfrontLayerTagList` composited layer on a screen, render, move, reorder. Criterion: `MoveLayer` performs zero `BltBitMap` in hyperlayers |
 | 3.3 | Occlusion split (`occludeshape`), `LA_Opacity`, `LA_AlphaSurface` (ARGB32 surface, opaque pen rendering), `IsLayerHitable` |
 | 3.4 | Intuition tags `WA_Opaqueness`, `WA_AlphaSurface`; `SA_OpacitySupport` etc.; refresh semantics |
