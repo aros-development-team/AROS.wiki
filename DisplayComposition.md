@@ -1,6 +1,6 @@
 # Display Composition Implementation Plan
 
-**Status:** WP0-WP4 and WP5.2-5.4 landed upstream (b72155e2bb, 2026-10-24); WP5.1, 5.5, 5.6 open (see section 4 and implementation-log.md) | **Scope:** AROS graphics subsystem, screen and window composition | **Trees:** `rom/hidds/gfx`, `rom/graphics`, `rom/hyperlayers`, `rom/intuition`, display drivers
+**Status:** WP0-WP4 and WP5.2-5.4 landed upstream (b72155e2bb, 2026-10-24), WP5.5 landed (8ded7e1869); WP5.1, 5.6 open (see section 4 and implementation-log.md) | **Scope:** AROS graphics subsystem, screen and window composition | **Trees:** `rom/hidds/gfx`, `rom/graphics`, `rom/hyperlayers`, `rom/intuition`, display drivers
 
 This page defines the architecture for composition in AROS, the classes and interfaces that implement it, who owns each object and decision, and the phased work. It merges the screen-level composition proposal with the composited-layers (window-level) design, which share one compositor. Sections 2 and 3 describe the code as it is in the tree (2026-10-24); where the original design differs, the difference is stated in place.
 
@@ -188,7 +188,7 @@ struct HIDD_PlaneState
 
 The policy object. Base class is the hybrid plane/blit compositor: the former software compositor (`Devs/Monitors/Compositor`, now deleted) with its intuition.library dependency removed and plane assignment, scaling and composited-layer surfaces added. Drivers may subclass to override policy (planned for amigavideo's copper-list stacking, WP5.6).
 
-**Interface:** `hidd.gfx.compositor` (`IID_Hidd_Compositor`) is kept. The single definition is the system header; the driver-private copies of the interface in nouveau, IntelGMA and amigavideo, which carry an older and incompatible method table under the same string, are removed or rebased onto this definition (WP0.7), so one IID means one method table.
+**Interface:** `hidd.gfx.compositor` (`IID_Hidd_Compositor`) is kept. The single definition is the system header; the driver-private copies of the interface in nouveau, IntelGMA and amigavideo, which carried an older and incompatible method table under the same string, are gone: nouveau's and IntelGMA's private compositors are deleted (WP0.7, WP5.5), amigavideo's uses its own private interface name until WP5.6, so one IID means one method table.
 
 **Attributes**
 
@@ -304,7 +304,7 @@ struct IntLayer {
 | **All** | `Hidd_Display` subclass describes planes (default: none, base one-plane). `ShowViewPorts` overrides removed once the compositor is in place. |
 | **vcgfx** (Pi, HVS) | (PR #1738 is the transitional `ShowViewPorts` form of this; see WP5.1) planes: primary (XRGB/RGB565, unity or upscale), overlay (32bpp, upscale, fixed/per-pixel alpha on HVS5+), cursor. `CommitPlanes` -> display-list author (`hvs_build_list`) + `DISPLIST` repoint; `WaitLatch` -> `vc4_hvs_latch_wait`. Private `aHidd_VideoCoreGfxBitMap_Overlay` retired; vc4gallium requests a plane through the public API. |
 | **vmwaresvga / amdgpu / nouveau** (DRM) | overlay planes from `drmModeGetPlaneResources`; `CommitPlanes` -> legacy `drmModeSetPlane` per plane (atomic `DRM_IOCTL_MODE_ATOMIC` is routed in `arosdrm.c` but not used yet); cursor reported as a `Cursor` plane. nouveau's private compositor deleted. drm-aros enables universal planes for every client, so plane enumeration must filter on the plane `type` property (done in nouveau, still needed in amdgpu and vmwaresvga). |
-| **IntelGMA** | planes: one per pipe + cursor; private compositor retired onto the base hybrid (flip when one request, blit otherwise). |
+| **IntelGMA** | private compositor retired onto the base hybrid (done: flip when the front screen covers the display, blit otherwise, through `Show()`). Planes (sprite/overlay per pipe, cursor) not yet described. |
 | **amigavideo** | `Hidd_Compositor` subclass keeps the copper-list stacking; planes report `PIF_VSPLIT_ONLY | PIF_FULL_WIDTH_ONLY` (WP5.6, open). Its old compositor class already uses the private interface `hidd.gfx.compositor.amigavideo`. |
 | **Hosted X11** | **Done**: two emulated overlay planes (child windows with the bitmap pixmap as background, XRender scaling up to 16x); `--noplanes` disables them. The SDL HIDD is SDL 1.2 based and not built. |
 | **vesagfx, vgagfx, efifb, fbgfx, p96gfx, sagagfx, sm502, linuxfb, wingdi** | no changes; base one-plane display, software composition as today. |
@@ -312,7 +312,7 @@ struct IntLayer {
 ---
 
 
-> Landed upstream 2026-10-24 as b72155e2bb (WP0-WP4, WP5.2-5.4 and the nouveau GB20x fixes; m68k ROM room made in aaab1ff30d). The removal of the m68k ROM-size measurement switches (`GFX_COMPOSITOR_STUB`, `AROS_NO_COMPOSITED_LAYERS`) is staged, not yet committed.
+> Landed upstream 2026-10-24 as b72155e2bb (WP0-WP4, WP5.2-5.4 and the nouveau GB20x fixes; m68k ROM room made in aaab1ff30d); WP5.5 (IntelGMA) as 8ded7e1869. The m68k ROM-size measurement switches (`GFX_COMPOSITOR_STUB`, `AROS_NO_COMPOSITED_LAYERS`) have been removed upstream as well.
 
 ## 4. Work packages
 
@@ -328,7 +328,7 @@ Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x8
 | 0.4 | OOP metaclass dispatch bounds-checks method IDs | DONE |
 | 0.5 | layers: ClipRect content offsets, shared views, `LAYERS_BACKING_SURFACE` | DONE |
 | 0.6 | Intuition `COMPF_SCALE` / `SF_ScaledCoords` coordinate conversion (PR 1639) | DONE |
-| 0.7 | Delete nouveau's private compositor source; rebase the IntelGMA and amigavideo compositor classes onto the system interface definition and make them non-public, so `hidd.gfx.compositor` has exactly one method table | DONE (nouveau deleted; IntelGMA/amigavideo renamed to private interfaces `hidd.gfx.compositor.intelgma` / `.amigavideo`) |
+| 0.7 | Delete nouveau's private compositor source; rebase the IntelGMA and amigavideo compositor classes onto the system interface definition and make them non-public, so `hidd.gfx.compositor` has exactly one method table | DONE (nouveau deleted; IntelGMA/amigavideo renamed to private interfaces `hidd.gfx.compositor.intelgma` / `.amigavideo`; IntelGMA's deleted in WP5.5) |
 | 0.8 | `compositor_startup.c`: test for the system class identity, not any class of that name (m68k double-start bug) | DONE (program removed; `AddDisplayDriverA()` accepts and ignores an old binary) |
 | 0.9 | Remove dead `mid_CompositorSetCursor*`; drop or implement `DisplayRectChanged` | DONE (fields removed; `DisplayRectChanged` kept as a mode-reselect hook) |
 | 0.10 | `IntScreen.SpecialFlags` -> `ULONG`; prefs: `SCALE` in mask, absent variable = off | DONE: absent variable keeps the AmigaOS default (ABOVE); Appearance prefs writes an explicit empty value to disable; `SCALE` and `NATIVEMODE` checkmarks select the scaling policies (WP4.3) |
@@ -378,7 +378,7 @@ Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x8
 | 4.5 | Hosted plane emulation for validation: done in the X11 driver (child windows with the bitmap as background pixmap; the SDL HIDD is SDL 1.2 based and not built). `--noplanes` disables it |
 | **Acceptance** | met with the X11 emulation: two screens -> two planes, third screen blitted; drag with scaling; existing tests unchanged on one-plane drivers |
 
-### WP5 - Driver bring-up - 5.2, 5.3, 5.4 landed (5.2 and 5.4 tested on hardware; see implementation-log.md "WP5" and "Hardware result 1-4"); 5.1, 5.5, 5.6 open
+### WP5 - Driver bring-up - 5.2, 5.3, 5.4 landed (5.2 and 5.4 tested on hardware; see implementation-log.md "WP5" and "Hardware result 1-4"); 5.5 landed (8ded7e1869), not yet tested on hardware; 5.1, 5.6 open
 
 | # | Driver | Task |
 |---|---|---|
@@ -386,7 +386,7 @@ Status key: DONE, WIP (in progress), TODO. Each package should leave both `pc-x8
 | 5.2 | vmwaresvga | IMPLEMENTED: KMS plane layer (libdrm plane/flip/vblank wrappers, overlay enumeration, legacy `SetPlane` commits, vblank latch and counter), cursor plane, `GetPlaneInfo`/`CommitPlanes`/`WaitLatch`; vmwgfx has no overlay planes, so screens stay composed; scan-out screens behind `VMWSVGA_PLANE_SCREENS`. Hardware test (2026-10-22): works, `planescreens` PASS |
 | 5.3 | amdgpu | IMPLEMENTED (builds, not tested on hardware): same KMS path as 5.2; overlay use needs screens in scan-out memory (`AMDGPU_PLANE_SCREENS` in `amdgpu_kms.h`, 0). Before turning it on, plane enumeration must keep overlay planes only (the plane `type` property, as in nouveau): with universal planes on, it would also take the primary and cursor planes. No vblank yet (DRM vblank code not built in this port) |
 | 5.4 | nouveau | LANDED: screens are scanned out from their own buffer objects (`HIDDNouveauEnsureFB`), overlay planes (filtered by the plane `type` property) take the frontmost screens (`drmModeSetPlane`), cursor plane, real vblank (`drm_vblank.c` built; `CommitPlanes` waits a vblank only when it reprogrammed an overlay); nv04 YUV overlays excluded. GB207 (Blackwell, GSP, riscv64) verified with `planescreens`: overlay window, vblank and mode changes work after the riscv-nouveau session's fixes (window ownership on a live head with phywins, GB20x vblank enable and retrigger, CA7E colour defaults, opaque blending of XRGB, compat wait-entry init). `NOUVEAU_WINDOW_PLANES=0` / `NOUVEAU_WNDW_LIVE_OWNER=0` turn the Volta+ overlay windows off. Open: Xid 56 and GFW boot timeout at init. Pre-Volta overlays untested |
-| 5.5 | IntelGMA | TODO: retire private compositor (now on the private interface `hidd.gfx.compositor.intelgma`) onto the base hybrid (flip/blit) |
+| 5.5 | IntelGMA | LANDED (8ded7e1869; builds and boots in QEMU without the card, not tested on Intel hardware): private compositor deleted. The Display no longer overrides `ShowViewPorts`, so the base compositor composes; `Show()` flips the plane base (`SetFramebuffer`) for a bitmap in the shown mode and loads the pipe timing (`SwitchToVideoMode`) otherwise. `ModeProperties` reports no hardware composition. A directly shown, scrolled oversized screen gets its new offsets in the plane base from `BitMap::Set`. Damage reaches the compositor through the display (graphics, cybergraphics), not through the bitmap class. No planes described yet (`PlaneCount` 1) |
 | 5.6 | amigavideo | TODO: compositor subclass over copper lists; planes `VSPLIT_ONLY`; UAE testing |
 
 ---
@@ -423,7 +423,7 @@ Targets: VESA (QEMU), VMware SVGA, hosted X11, nouveau and amdgpu hardware, Rasp
 
 ## 7. Contributing
 
-Work that is open and self-contained: a `fHidd_Commit_Test` fallback loop in the compositor (after `AssignPlanes`, before `ToggleCompositing`; demote the backmost overlay screen until the set is accepted, keep `DisablePlanes` for real failures); atomic (property based) plane commits and page flips in the DRM drivers; overlay-only plane enumeration in amdgpu and vmwaresvga, then overlay scan-out of screens on amdgpu (`AMDGPU_PLANE_SCREENS`) on hardware; aspect-preserving (letterbox) scaling and a driver-declared preferred mode for the NATIVEMODE policy; budgeting `LAYERS_BACKING_SURFACE` smart-layer surfaces; `ScaleLayer()` for composited layers.
+Work that is open and self-contained: a `fHidd_Commit_Test` fallback loop in the compositor (after `AssignPlanes`, before `ToggleCompositing`; demote the backmost overlay screen until the set is accepted, keep `DisablePlanes` for real failures); atomic (property based) plane commits and page flips in the DRM drivers; overlay-only plane enumeration in amdgpu and vmwaresvga, then overlay scan-out of screens on amdgpu (`AMDGPU_PLANE_SCREENS`) on hardware; aspect-preserving (letterbox) scaling and a driver-declared preferred mode for the NATIVEMODE policy; budgeting `LAYERS_BACKING_SURFACE` smart-layer surfaces; `ScaleLayer()` for composited layers; describing IntelGMA's per-pipe sprite/overlay and cursor planes (`GetPlaneInfo`/`CommitPlanes`) and testing WP5.5 on Intel hardware.
 
 Rules for contributions in this area:
 
@@ -444,5 +444,5 @@ Rules for contributions in this area:
 * `arch/arm-native/soc/broadcom/2708/hidd/vcgfx/vcgfx_hvs*.{c,h}` (HVS display lists)
 * `workbench/hidds/{vmwaresvga,amdgpu,nouveau}/libdrm/arosdrm.c`, `arosdrmmode.c` (plane, flip and vblank wrappers); `*_displayclass.c` (`GetPlaneInfo`/`CommitPlanes`/`WaitLatch`)
 * `arch/all-hosted/hidd/x11/x11gfx_displayclass.c` (plane emulation)
-* Commits: `d37d20f52c` (layers backing surface), `8a16cdb769` (nouveau on the system compositor), `aaab1ff30d` (m68k ROM room), `b72155e2bb` (this plan's WP0-WP5.4); PR #1639 (`COMPF_SCALE`)
+* Commits: `d37d20f52c` (layers backing surface), `8a16cdb769` (nouveau on the system compositor), `aaab1ff30d` (m68k ROM room), `b72155e2bb` (this plan's WP0-WP5.4), `8ded7e1869` (WP5.5 IntelGMA); PR #1639 (`COMPF_SCALE`)
 * Design notes: gfx HIDD Display/DMEnum split (2026-06), hyperlayers composition study (2026-09/10), display composition analysis (2026-10-18)
