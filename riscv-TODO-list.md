@@ -1,0 +1,1 @@
+- **RISC-V `NewStackSwap`** likewise uses `stk_Pointer` without realigning.
