@@ -1,3 +1,7 @@
+- **ARM attributes section optional in practice:** a comment says only files
+  with an attributes section are allowed, but a file without one skips the
+  check and loads.
+
 ### Thumb-2 library stub jumps to the vector slot
 
 - **Where:** `arch/arm-all/include/aros/genmodule-thumb2.h` lines 31-35.
