@@ -1,5 +1,20 @@
 This page list items that are needing addressed with the x86/x86_64 hardware support.
 
+
+### 1.1 x86_64: red zone not disabled on darwin and mingw32
+
+- **Where:** `configure.in`
+- **What:** `$(CFLAGS_NO_RED_ZONE)` is added to `x86_64_isa_extra` only in the
+  `linux` (lines 1454, 1486) and `pc` (lines 1650, 1671) target cases. The
+  `darwin-x86_64` and `mingw32-x86_64` cases use `ISA_X8664_FLAGS` without it.
+- **Effect:** AROS code built by those two configurations uses the red zone,
+  so it is not built to the same ABI as `pc-x86_64` / `linux-x86_64`.
+- **Fix:** add `-mno-red-zone` to the common `ISA_X8664_FLAGS` definition
+  (next to `-mcmodel=large`, around line 1392) so every x86_64 target gets it,
+  and drop the per-target additions. The additions at 1454 and 1650 sit in the
+  i386 branches, where they have no effect on 32-bit code.
+
+
 pc-i386/kernel
 ---------------
 + AROS fails to boot on some hardware with missing or broken ACPI support.
