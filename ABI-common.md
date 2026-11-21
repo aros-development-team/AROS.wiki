@@ -1,3 +1,7 @@
+
+- **`EI_OSABI` / `EI_ABIVERSION` never checked:** `collect-aros` writes
+  `ELFOSABI_AROS` and ABI version 1, but no loader verifies them.
+
 ### `AROS_LVO_CALL5NR` to `AROS_LVO_CALL10NR` use an undefined macro
 
 - **Where:** `compiler/arossupport/include/libcall.h` lines 1180, 1190, 1200,
