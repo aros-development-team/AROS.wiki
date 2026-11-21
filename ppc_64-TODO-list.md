@@ -1,3 +1,6 @@
+- **PPC `R_PPC_REL24` has no range check** (the ARM and AArch64 branch
+  relocations do).
+
 ### darwin-ppc: no `AROS_HOST_BARRIER`
 
 - **Where:** `arch/ppc-all/include/aros/cpu.h` (no definition);
