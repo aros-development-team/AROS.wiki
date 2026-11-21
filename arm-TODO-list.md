@@ -10,6 +10,8 @@
 - **`AROS_QUADALIGN` / `AROS_DOUBLEALIGN` do not match the compiler** on
   32-bit ARM (4 vs 8). These feed `InitStruct()`.
 
+- **AArch64 `fenv.h`** functions are stubs.
+
 ### Thumb-2 library stub jumps to the vector slot
 
 - **Where:** `arch/arm-all/include/aros/genmodule-thumb2.h` lines 31-35.
