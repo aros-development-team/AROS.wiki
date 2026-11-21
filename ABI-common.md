@@ -27,3 +27,8 @@
   error and fail at run time.
 - **Fix:** reject mismatches at load time: `Tag_ABI_VFP_args` (or
   `EF_ARM_ABI_F
+
+- **Stale comments:** `exec/libraries.h` refers to `aros/machine.h` for
+  `LIB_VECTSIZE`; the x86_64, PowerPC and other `cpu.h` files carry an
+  "i386 processor" comment copied from the i386 header; the PowerPC
+  `FullJumpVec` comment says `li` where the code emits `ori`.
