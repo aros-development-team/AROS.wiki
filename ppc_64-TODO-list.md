@@ -4,6 +4,11 @@
 - **PowerPC AltiVec:** `struct ExceptionContext` has room for it, but no
   kernel saves it.
 
+- **`AROS_QUADALIGN` / `AROS_DOUBLEALIGN` do not match the compiler** 
+  (`AROS_DOUBLEALIGN` 4 vs 8). These feed `InitStruct()`.
+- **PowerPC `long double`:** `compiler/crt/stdc/include/aros/stdc/float.h`
+  has no PowerPC branch, so it falls into the 80-bit extended fallback.
+
 ### darwin-ppc: no `AROS_HOST_BARRIER`
 
 - **Where:** `arch/ppc-all/include/aros/cpu.h` (no definition);
