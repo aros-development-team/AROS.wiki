@@ -2,6 +2,11 @@
   with an attributes section are allowed, but a file without one skips the
   check and loads.
 
+- **AArch64 `NewStackSwap`** does not align `stk_Pointer` to 16 bytes
+  (`arch/aarch64-all/exec/newstackswap.c`); the x86_64 version does.
+- **ARM `PrepareContext`** applies no explicit 8-byte alignment to the
+  initial stack pointer.
+
 ### Thumb-2 library stub jumps to the vector slot
 
 - **Where:** `arch/arm-all/include/aros/genmodule-thumb2.h` lines 31-35.
