@@ -7,6 +7,9 @@
 - **ARM `PrepareContext`** applies no explicit 8-byte alignment to the
   initial stack pointer.
 
+- **`AROS_QUADALIGN` / `AROS_DOUBLEALIGN` do not match the compiler** on
+  32-bit ARM (4 vs 8). These feed `InitStruct()`.
+
 ### Thumb-2 library stub jumps to the vector slot
 
 - **Where:** `arch/arm-all/include/aros/genmodule-thumb2.h` lines 31-35.
