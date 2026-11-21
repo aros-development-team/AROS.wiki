@@ -15,6 +15,12 @@ This page list items that are needing addressed with the x86/x86_64 hardware sup
   i386 branches, where they have no effect on 32-bit code.
 
 
+- **x86_64 AVX-512:** XCR0 and the `xsave` mask are `0b111` (x87, SSE, AVX).
+
+- **Clang i386 `size_t`:** the GCC patch sets `SIZE_TYPE` to
+  `long unsigned int`; no matching override was found in the clang patch,
+  which would change C++ name mangling.
+
 pc-i386/kernel
 ---------------
 + AROS fails to boot on some hardware with missing or broken ACPI support.
