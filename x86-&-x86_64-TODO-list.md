@@ -1,7 +1,7 @@
 This page list items that are needing addressed with the x86/x86_64 hardware support.
 
 
-### 1.1 x86_64: red zone not disabled on darwin and mingw32
+### red zone not disabled on darwin and mingw32
 
 - **Where:** `configure.in`
 - **What:** `$(CFLAGS_NO_RED_ZONE)` is added to `x86_64_isa_extra` only in the
