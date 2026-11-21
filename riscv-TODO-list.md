@@ -1,1 +1,1 @@
-- **RISC-V `NewStackSwap`** likewise uses `stk_Pointer` without realigning.
+- **RISC-V `NewStackSwap`** does not align `stk_Pointer` to 16 bytes; the x86_64 version does.
