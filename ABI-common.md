@@ -32,3 +32,7 @@
   `LIB_VECTSIZE`; the x86_64, PowerPC and other `cpu.h` files carry an
   "i386 processor" comment copied from the i386 header; the PowerPC
   `FullJumpVec` comment says `li` where the code emits `ori`.
+
+- **Generated stack-call inlines** (`tools/genmodule/writeincinline.c`)
+  treat the vector table as an array of pointers, which is wrong for m68k's
+  6-byte vectors. They are opt-in.
