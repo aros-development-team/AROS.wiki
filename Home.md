@@ -1,8 +1,7 @@
 Welcome to the AROS Github wiki!
 --------------------------------
 
-AROS is on linen! If you want to discuss AROS, or have questions - point your browser to [the official AROS linen channel]
-(https://www.linen.dev/s/arosdevteam)
+AROS is on Linen! If you want to discuss AROS, or have questions - point your browser to [the official AROS Linen channel](https://www.linen.dev/s/arosdevteam)
 
 The old Slack link can be [found here](https://join.slack.com/t/arosdevteam/shared_invite/enQtOTc4Mzg0NDIzNzQ0LWQ2NWZmNmMwNGIwNGEyNTgxNzU3MGFjMTk3ZThmOTQ1MTVjMzhmNTllYWQ0ZTUxMjBjMGE0Y2VjMDJmNTc5MzI)
 
